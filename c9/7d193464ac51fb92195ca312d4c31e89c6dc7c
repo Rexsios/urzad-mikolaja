@@ -1,0 +1,9 @@
+index.html
+  ai_agent 446,448,454-460,462,1566-1567,1570,1581
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.10",
+  "base_commit_sha": "c97d193464ac51fb92195ca312d4c31e89c6dc7c",
+  "prompts": {}
+}
