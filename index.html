@@ -443,17 +443,23 @@ function devKeys(s, fn) {
   s.on(window, 'keydown', e => { const k = devKey(e); if (k) { e.preventDefault(); fn(k, true); } });
   s.on(window, 'keyup', e => { const k = devKey(e); if (k) { e.preventDefault(); fn(k, false); } });
 }
-// A finger that started on the zone counts until it is lifted.
+// A finger that started on the zone counts until it is lifted, or until follow() finds the zone has moved away from it.
 function holdZone(s, el, side, onChange) {
-  const ids = new Set(); let key = false, was = false;
+  const ids = new Map(); let key = false, was = false; // pointerId -> last position
   const upd = () => {
     const on = ids.size > 0 || key;
     if (on === was) return;
     was = on; el.classList.toggle('held', on); if (onChange) onChange(on);
   };
-  const h = { get on() { return was; }, clear() { ids.clear(); key = false; upd(); } };
+  const h = { get on() { return was; }, clear() { ids.clear(); key = false; upd(); },
+    follow(slack = 12) {
+      const b = el.getBoundingClientRect();
+      for (const [id, [x, y]] of ids) if (x < b.left - slack || x > b.right + slack || y < b.top - slack || y > b.bottom + slack) ids.delete(id);
+      upd();
+    } };
+  s.on(window, 'pointermove', e => { if (ids.has(e.pointerId)) ids.set(e.pointerId, [e.clientX, e.clientY]); });
   s.on(el, 'touchstart', noDefault, { passive: false });
-  s.on(el, 'pointerdown', e => { ids.add(e.pointerId); upd(); });
+  s.on(el, 'pointerdown', e => { ids.set(e.pointerId, [e.clientX, e.clientY]); upd(); });
   for (const ev of ['pointerup', 'pointercancel']) s.on(window, ev, e => { ids.delete(e.pointerId); upd(); });
   s.onRelease(h.clear);
   devKeys(s, (k, down) => { if (k === side) { key = down; upd(); } });
@@ -1557,11 +1563,11 @@ function stage5() {
     const g = area.firstChild, zones = [...g.querySelectorAll('.zone')], ico = g.querySelector('.ico'), bar = g.querySelector('.prog b'), num = g.querySelector('.prog span');
     let t = 0, kept = 0, sec = 0;
     s.on(g, 'touchstart', noDefault, { passive: false });
-    say('Ostatnia prosta! Trzymajcie OBOJE naraz i nie puszczajcie, choćby pola odjeżdżały.');
-    card(s, '<h2>🖨️ Prawie działa! Ostatnia prosta</h2><p>Drukarka się trzęsie. <b>Każde z was trzyma palec na swoim polu, oboje naraz, przez 6 sekund.</b></p><p>Pola będą odjeżdżać. Nie puszczajcie!</p>', 'Trzymamy!', () => {});
+    say('Trzymajcie OBOJE naraz i jedźcie palcami za polami!');
+    card(s, '<h2>🖨️ Prawie działa! Ostatnia prosta</h2><p>Drukarka się trzęsie. <b>Każde z was trzyma palec na swoim polu, oboje naraz, przez 6 sekund.</b></p><p>Pola uciekają, więc <b>przesuwajcie palce razem z nimi</b>. Kto zostanie w tyle, ten puścił!</p>', 'Trzymamy!', () => {});
     const changed = on => {
       if (on) return sfx.tick();
-      if (kept > 0.3) fail(pick(['Kto puścił? Komisja wie, ale nie powie.', 'Papier się wkręcił. Jeszcze raz, oboje naraz.', 'Puszczone! Drukarka czuje strach.']));
+      if (kept > 0.3) fail(pick(['Kto puścił? Komisja wie, ale nie powie.', 'Pole uciekło spod palca! Przesuwajcie palce razem z nim.', 'Puszczone! Oboje naraz i palce jadą za polami.']));
       kept = sec = 0;
     };
     const holds = zones.map((z, i) => holdZone(s, z, i ? 'R' : 'L', changed));
@@ -1572,6 +1578,7 @@ function stage5() {
         const x = half * (0.5 + 0.5 * Math.sin(t * 0.7 + i * 2)), y = tall * (0.5 + 0.5 * Math.sin(t * 0.5 + i * 3));
         z.style.transform = `translate(${i ? g.clientWidth - 112 - x : x}px,${y}px)`;
       });
+      holds.forEach(h => h.follow());
       const need = state.weak ? CFG.holdForWeak : CFG.holdFor, on = holds.every(h => h.on);
       ico.classList.toggle('shaking', on);
       if (on) kept += dt;
