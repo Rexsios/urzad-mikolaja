@@ -144,10 +144,21 @@ canvas.game{width:100%;height:100%;display:block}
 .prog{position:relative;height:26px;border:2px solid var(--accent);border-radius:5px;background:#fff;overflow:hidden}
 .prog b{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,#c1121f 0 10px,#fff3 10px 20px),#e57373;width:0}
 .prog span{white-space:nowrap;position:absolute;inset:0;text-align:center;font-weight:800;color:#111;line-height:22px;text-shadow:0 0 4px #fff,0 0 4px #fff}
-.kick{flex:1;min-height:0;display:flex;gap:14px}
-.kick button{flex:1;font-size:20px;font-weight:800;touch-action:none}
+.kick{position:absolute;inset:0;display:flex}
+#jam .kick button{flex:1;border:0;background:none;color:var(--accent);font-size:16px;font-weight:800;touch-action:none;display:flex;flex-direction:column;justify-content:flex-end;padding:0 14px calc(8px + var(--sb))}
+#jam .kick button:first-child{align-items:flex-start;padding-left:18px}#jam .kick button:last-child{align-items:flex-end}
+#jam .kick b{display:block;font-size:54px;line-height:1.1}#jam .kick button:last-child b{transform:scaleX(-1)}
+#jam .kick .turn{background:linear-gradient(0deg,#ffd54fcc,#ffd54f22)}#jam .kick .turn b{animation:blink .5s infinite}
+#jam .prog{position:absolute;left:8px;right:8px;top:2px;z-index:3}
+#jam .foebox{position:absolute;inset:32px 0 calc(6px + var(--sb));display:flex;justify-content:center;pointer-events:none;z-index:2}
+.foe{height:100%;max-width:56%}.foe .ko2,.foe .hurt{display:none}
+.d1 .foe .hurt,.d2 .foe .hurt,.d2 .foe .ko2{display:block}.d2 .foe .ok{display:none}
+.foebox.hit0 .foe{animation:hit0 .22s}.foebox.hit1 .foe{animation:hit1 .22s}
+@keyframes hit0{40%{transform:translateX(26px) rotate(9deg) scaleX(.9)}}@keyframes hit1{40%{transform:translateX(-26px) rotate(-9deg) scaleX(.9)}}
+#jam .spit{position:absolute;left:50%;top:30%;z-index:3;padding:6px 10px;background:#fffef5;border:1px solid #888;box-shadow:0 2px 6px #0005;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none;animation:spit 1.5s ease-out forwards}
+@keyframes spit{from{transform:translate(-50%,0) scale(.3)}25%{transform:translate(calc(-50% + var(--dx)*.6),-20px) rotate(-6deg)}75%{opacity:1}to{transform:translate(calc(-50% + var(--dx)),60px) rotate(14deg);opacity:0}}
 #printer{position:absolute;left:50%;top:50%;width:120px;margin:-62px 0 0 -60px;text-align:center;pointer-events:none}
-#printer .ico{font-size:58px;line-height:1.1}
+#printer .ico{height:84px}#printer .foe{max-width:100%}
 .shaking{animation:shake .12s infinite}
 
 .sheet{position:absolute;inset:0;padding:8px calc(12px + var(--sr)) 8px calc(12px + var(--sl));z-index:2}
@@ -1473,6 +1484,16 @@ function stage4() {
 }
 
 // ---------- Stage 5 ----------
+// The printer as an opponent; .d1 and .d2 on the parent show how battered it is.
+const PRINTER = `<svg class="foe" viewBox="0 0 240 200" aria-hidden="true"><g stroke="#263238" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path d="M38 112L10 92l-6 14M202 112l28-20 6 14" fill="none" stroke-width="8"/>
+<path d="M78 58l-6-50 88-4 6 54z" fill="#fffef5"/><path d="M86 18l62-3M88 30l40-2" stroke="#90a4ae"/>
+<path d="M34 58h172l12 20v78H22V78z" fill="#78909c"/><path d="M22 78h196" /><path d="M34 156h172v20H34z" fill="#546e7a"/><path d="M50 176v16M190 176v16" stroke-width="9"/>
+<circle cx="194" cy="68" r="4" fill="#ff1744" stroke="none"/></g>
+<g class="ok"><path d="M62 84l40 14M178 84l-40 14" stroke="#263238" stroke-width="8" stroke-linecap="round"/><circle cx="84" cy="108" r="13" fill="#fff"/><circle cx="156" cy="108" r="13" fill="#fff"/><circle cx="88" cy="109" r="6"/><circle cx="152" cy="109" r="6"/></g>
+<g class="ko2" stroke="#263238" stroke-width="7" stroke-linecap="round"><path d="M72 96l24 24M96 96l-24 24M144 96l24 24M168 96l-24 24"/></g>
+<rect x="66" y="128" width="108" height="20" rx="4" fill="#212121"/><path class="ok" d="M70 129l9 10 9-10 9 10 9-10 9 10 9-10 9 10 9-10 9 10 9-10 9 10 9-10z" fill="#fff"/><path class="ko2" d="M100 140h40v34q-20 14-40 0z" fill="#f06292"/>
+<g class="hurt"><path d="M34 100l16 10-8 12 14 8" fill="none" stroke="#263238" stroke-width="4"/><path d="M182 60l24 8-10 16z" fill="#f5cba7" stroke="#c08a5a" stroke-width="2"/></g></svg>`;
 function stage5() {
   let s;
   const fresh = () => { if (s) s.end(); s = scope(); state.onWeak = null; };
@@ -1490,8 +1511,18 @@ function stage5() {
 
   function jam() {
     fresh();
-    area.innerHTML = `<div class="panel"><div class="head"><span>Drukarka czeków, model „Grudzień”</span><span class="stamp">AWARIA</span></div>
-      <div class="prog"><b></b><span></span></div><div class="kick"><button class="btn">🦶 Sabina kopie</button><button class="btn">👉 Mateusz stuka</button></div></div>`;
+    area.innerHTML = `<div class="game" id="jam"><div class="prog"><b></b><span></span></div><div class="foebox">${PRINTER}</div>
+      <div class="kick"><button><b>🤜</b>Sabina</button><button><b>🤜</b>Mateusz</button></div></div>`;
+    const g = area.firstChild, foe = g.querySelector('.foebox');
+    // The printer leans away from the punch and now and then spits out a page.
+    function react(i, count) {
+      foe.classList.remove('hit0', 'hit1'); void foe.offsetWidth; foe.classList.add('hit' + i);
+      g.classList.toggle('d1', count >= CFG.kicks / 3); g.classList.toggle('d2', count >= CFG.kicks * 0.75);
+      const pop = (cls, text, ms) => { g.querySelectorAll('.' + cls).forEach(x => x.remove()); const e = document.createElement('div'); e.className = cls; e.textContent = text; g.append(e); s.after(ms, () => e.remove()); return e; };
+      const b = pop('bam', pick(['BAM!', 'ŁUP!', 'TRZASK!', 'BRZDĘK!']), 400);
+      b.style.left = (i ? 62 : 38) + '%'; b.style.top = 35 + Math.random() * 30 + '%';
+      if (count % 5 === 0) pop('spit', pick(['BRAK TUSZU', 'BŁĄD 404: CZEK', 'ZACIĘCIE W PODAJNIKU', 'AUĆ!', 'STRONA TESTOWA', 'ZGŁOSZĘ TO DO SERWISU', 'BRAK KOLORU: CYJAN']), 1500).style.setProperty('--dx', (i ? 120 : -120) + 'px');
+    }
     const bar = area.querySelector('.prog b'), num = area.querySelector('.prog span'), btns = [...area.querySelectorAll('.kick button')];
     let st = { count: 0, last: null }, load = 0;
     const show = v => { bar.style.width = v + '%'; num.textContent = String(Math.round(v * 100) / 100).replace('.', ',') + '%'; };
@@ -1502,26 +1533,27 @@ function stage5() {
       load = Math.min(99, load + dt * 45); show(load);
       if (load >= 99) {
         sfx.bad();
-        card(s, '<h2>⚠️ Zacięło się na 99%!</h2><p>Trzeba ją naprawić ręcznie: <b>Sabina kopie, Mateusz stuka, raz jedno, raz drugie, na zmianę!</b></p><p>Dwa razy z rzędu to samo cofa naprawę.</p>', 'Naprawiamy!', () => btns.forEach(b => { b.disabled = false; }));
-        say('Zacięło się na 99%. Procedura serwisowa: raz Sabina, raz Mateusz, na zmianę!');
+        card(s, '<h2>⚠️ Zacięła się na 99% i nie odda czeku!</h2><p>Trzeba z nią pogadać ręcznie. <b>Sabina bije z lewej, Mateusz z prawej, na zmianę!</b></p><p>Bije ta strona, która świeci. Dwa ciosy z rzędu z jednej strony i drukarka się broni.</p>', 'Dawać ją tu!', () => btns.forEach(b => { b.disabled = false; b.classList.add('turn'); }));
+        say('Sabina z lewej, Mateusz z prawej, na zmianę!');
       }
     });
     btns.forEach((b, i) => tap(s, b, () => {
       const before = st.count;
       st = altHit(st, i, state.weak ? 3 : 1, state.weak ? 0 : 2);
       show(99 + Math.min(1, st.count / CFG.kicks) * 0.99);
+      btns.forEach((x, k) => x.classList.toggle('turn', k !== i)); // the glowing side is next
       if (st.count >= CFG.kicks) { progress(); sfx.ok(); return both(); }
       if (st.count > before) {
-        beep(i ? 500 : 250, 0.05);
+        react(i, st.count); beep(i ? 180 : 130, 0.09, 'sawtooth'); beep(i ? 600 : 480, 0.05);
         if (st.count % 10 === 0) { progress(); say(pick(['Drukarka jęknęła. To dobry znak.', 'Coś w środku odpadło. Jedziemy dalej.', 'Komisja udaje, że tego nie widzi.'])); }
-      } else fail(i ? 'Mateusz stuka dwa razy z rzędu. Na zmianę!' : 'Sabina kopie seriami. Zrozumiałe, ale ma być na zmianę!');
+      } else fail(i ? 'Mateusz bije dwa razy z rzędu, a drukarka się zasłania. Na zmianę!' : 'Sabina bije seriami. Zrozumiałe, ale drukarka się zasłania. Na zmianę!');
     }));
   }
 
   function both() {
     fresh();
     area.innerHTML = `<div class="game"><button class="zone drift">✋ Sabina trzyma papier</button><button class="zone drift">✋ Mateusz trzyma drukarkę</button>
-      <div id="printer"><div class="ico">🖨️</div><div class="prog"><b></b><span></span></div></div></div>`;
+      <div id="printer"><div class="ico d1">${PRINTER}</div><div class="prog"><b></b><span></span></div></div></div>`;
     const g = area.firstChild, zones = [...g.querySelectorAll('.zone')], ico = g.querySelector('.ico'), bar = g.querySelector('.prog b'), num = g.querySelector('.prog span');
     let t = 0, kept = 0, sec = 0;
     s.on(g, 'touchstart', noDefault, { passive: false });
