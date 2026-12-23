@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d3557">
+<title>Urząd Świętego Mikołaja</title>
+<style>
+:root{ /* capped: iOS Chrome reports far more than the notch needs */
+ --sl:min(env(safe-area-inset-left,0px),50px);--sr:min(env(safe-area-inset-right,0px),50px);--sb:min(env(safe-area-inset-bottom,0px),14px);
+ --bg:#e9ecef;--ink:#1b263b;--bar:#1d3557;--barink:#fff;--panel:#fff;--line:#adb5bd;--accent:#1d3557;--accentink:#fff;--tilt:0deg}
+body[data-stage="2"]{--bg:#e8e6e0;--bar:#5c2434;--accent:#8a1c2c;--tilt:-.4deg}
+body[data-stage="3"]{--bg:#d8ecd9;--bar:#14532d;--accent:#b3132b;--line:#6aa37a;--tilt:-1deg}
+body[data-stage="4"]{--bg:#cfe8b4;--bar:#7a1f12;--accent:#14692f;--line:#c9a227;--tilt:1deg}
+body[data-stage="5"]{--bg:#f7d9a8;--bar:#a30f24;--accent:#14692f;--panel:#fff8e1;--line:#d4a017;--tilt:1.4deg}
+body[data-stage="6"]{--bg:#c1121f;--bar:#0b6b2e;--accent:#c1121f;--panel:#fffbe6;--line:#e0a800;--tilt:-2deg}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);
+ touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+body[data-stage="6"]{background:repeating-linear-gradient(45deg,#c1121f 0 28px,#0b6b2e 28px 56px)}
+#app{position:relative;z-index:1;display:flex;height:100vh;height:100dvh;
+ padding-top:env(safe-area-inset-top)}
+button{font:inherit;color:inherit;min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
+.btn{background:var(--accent);color:var(--accentink);border:2px solid rgba(0,0,0,.25);border-radius:4px;padding:6px 16px;font-weight:700}
+.btn.alt{background:#dee2e6;color:#1b263b}
+.btn:disabled{opacity:.4}
+.btn:active{filter:brightness(.85)}
+
+#hud{position:relative;z-index:50;flex:none;width:max(48px,var(--sl));display:flex;flex-direction:column;align-items:center;padding:4px 0 calc(4px + var(--sb));background:var(--bar);color:#fff;overflow:hidden}
+#fill{position:absolute;inset:0;background:linear-gradient(0deg,#8bc34a,#ffc107 45%,#ff3d00 85%);clip-path:inset(100% 0 0 0);transition:clip-path .3s}
+#hud.burn #fill{background:linear-gradient(0deg,#ffea00,#ff3d00);transition:none;animation:blink .5s infinite}
+#hud button,#face{position:relative}
+#face{margin-top:auto;font-size:28px;line-height:36px;font-weight:900;text-shadow:0 1px 4px #000}
+#main{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+.crest{width:92px;height:112px;flex:none}
+.rage{background:rgba(170,0,20,.72)!important;transition:background 2.4s}
+.rage .card{animation:shake .12s 7}.rage .btn{display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:8px 14px}
+.rage .btn small{font-weight:400}.rage .btn:last-child{background:#1976a8}
+.rage.cool{background:rgba(30,120,180,.8)!important}
+.breath{display:flex;flex-direction:column;align-items:center;gap:26px;color:#fff;font-size:22px;font-weight:700;text-align:center}
+.breath div{width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.28);box-shadow:0 0 0 12px rgba(255,255,255,.14);font-size:56px;line-height:88px;transition:transform 2.3s ease-in-out}
+.breath.in div{transform:scale(1.4)}
+.tick{color:#fff;font-size:90px;font-weight:900;text-shadow:0 3px 12px #000}
+#mute,#tree{background:none;border:0;padding:0;width:44px;height:44px;font-size:20px;flex:none}
+#tree svg{width:36px;height:42px;display:block;margin:auto}
+[hidden]{display:none!important}
+#lights{position:absolute;left:0;right:0;top:-4px;z-index:6;height:10px;display:none;justify-content:space-around;pointer-events:none}
+#lights i{width:9px;height:9px;border-radius:50%;background:#ff1744;box-shadow:0 0 7px currentColor;color:#ff1744}
+#lights i:nth-child(3n+1){background:#ffd600;color:#ffd600}#lights i:nth-child(3n+2){background:#00e676;color:#00e676}
+body[data-stage="3"] #lights,body[data-stage="4"] #lights,body[data-stage="5"] #lights,body[data-stage="6"] #lights{display:flex}
+#msg{flex:none;height:38px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13.5px;line-height:1.2;padding:3px 10px;font-weight:600;overflow:hidden}
+#msg:empty{display:none}
+body[data-stage="1"] #msg{position:absolute;z-index:5;left:57%;top:4px;width:22%;height:auto;padding:0;font-size:12.5px;pointer-events:none}
+body[data-stage="3"] #msg,body[data-stage="4"] #msg{position:absolute;z-index:5;left:50%;top:32px;transform:translateX(-50%);width:max-content;max-width:84%;height:auto;padding:4px 12px;border-radius:8px;background:#fffe;pointer-events:none;animation:toast 4.5s forwards}
+@keyframes toast{85%{opacity:1}to{opacity:0}}
+#area{position:relative;flex:1;min-height:0}
+
+#snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;display:none;color:#fff;text-shadow:0 0 3px #6b8fb5}
+body[data-stage="2"] #snow,body[data-stage="3"] #snow,body[data-stage="4"] #snow,body[data-stage="5"] #snow,body[data-stage="6"] #snow{display:block}
+#snow i,.confetti i{position:absolute;top:-30px;font-style:normal;animation:fall linear infinite}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+@keyframes fall{to{transform:translateY(110vh) rotate(400deg)}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes shake{25%{transform:translate(-3px,2px) rotate(-2deg)}75%{transform:translate(3px,-2px) rotate(2deg)}}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+#lights i{animation:blink 1s infinite}#lights i:nth-child(2n){animation-delay:.5s}
+
+.game{position:absolute;inset:0;touch-action:none;overflow:hidden}
+canvas.game{width:100%;height:100%;display:block}
+.center{display:flex;align-items:center;justify-content:center}
+#gift{font-size:24px;padding:18px 34px}
+.dummy{position:absolute;inset:0}.dummy svg{height:100%;aspect-ratio:5/4}
+#count{position:absolute;left:32%;top:3px;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:14px}
+#hp{position:absolute;z-index:3;left:4px;top:4px;width:30%}
+.dummy.ko{animation:ko 1.6s forwards}
+@keyframes ko{20%{transform:rotate(-8deg)}60%{transform:translate(12%,30%) rotate(80deg);opacity:1}to{transform:translate(20%,90%) rotate(130deg);opacity:0}}
+.pt{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:42px;line-height:1;pointer-events:none;opacity:0;transform:scale(.4);transition:transform .1s,opacity .1s}
+.pt.up{opacity:1;transform:none;background:#fff;box-shadow:0 0 0 3px var(--accent),0 3px 8px #0006}
+.pt.done{background:#8bc34a}
+.pt b{position:absolute;right:-9px;top:-9px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-size:17px;line-height:28px;text-align:center}
+.pt.ring{opacity:.5;transform:none;border:4px dashed var(--accent);background:#fff8}
+.pt.next{opacity:1;border:4px solid #e65100;animation:blink .6s infinite}
+.pt.lit{opacity:1;transform:scale(1.12);border:4px solid #b36b00;background:#ffd600;box-shadow:0 0 16px 5px #ffab00}
+.bam{position:absolute;z-index:3;margin:-20px 0 0 -48px;width:96px;text-align:center;pointer-events:none;font:900 28px/40px Impact,system-ui,sans-serif;color:#ffd600;-webkit-text-stroke:1.5px #b3132b;text-shadow:2px 2px 0 #b3132b;animation:pop .12s}
+.snake{position:absolute;inset:6px calc(6px + var(--sr)) calc(6px + var(--sb)) 6px;display:flex;gap:6px;touch-action:none}
+.board{position:relative;flex:1;min-width:0}
+.pad{flex:none;width:68px;display:flex;flex-direction:column;gap:6px}.pad.two{flex-direction:row;width:134px}
+.pad button{flex:1;min-width:64px;min-height:64px;padding:0;font-size:30px;line-height:1.1;touch-action:none}.pad small{display:block;font-size:11px}
+.zone{position:absolute;z-index:4;width:112px;height:104px;border:3px dashed var(--accent);border-radius:12px;background:rgba(255,255,255,.75);font-weight:700;font-size:14px;line-height:1.2;color:var(--accent);padding:4px;touch-action:none}
+.zone.drift{left:0;top:0;height:88px}
+.zone.held{background:#2e7d32;color:#fff;border-style:solid}
+
+.card-wrap{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.55);padding:4px 10px}
+.card{background:var(--panel);border:3px double var(--accent);border-radius:6px;padding:10px 18px;max-width:560px;max-height:100%;overflow:auto;text-align:center;animation:pop .25s}
+.card h2{font-size:18px;margin-bottom:4px;color:var(--accent)}.card p{margin-bottom:8px}
+
+.panel{position:absolute;inset:4px calc(8px + var(--sr)) calc(4px + var(--sb)) 8px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:6px 10px;display:flex;flex-direction:column;gap:6px}
+.head{flex:none;display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;border-bottom:2px solid var(--accent);padding-bottom:3px}
+.stamp{color:#b3132b;border:2px solid #b3132b;border-radius:3px;padding:0 5px;transform:rotate(var(--tilt));white-space:nowrap}
+.row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.fill{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+.rules{flex:1;min-height:0;border:1px solid var(--line);padding:6px 10px;text-align:left;background:rgba(0,0,0,.03);font-size:14.5px}
+.rules label{display:flex;align-items:center;gap:8px;padding:8px 4px;font-size:12px}.rules input{width:14px;height:14px;margin:0;flex:none}
+.arena{position:relative;inset:auto;flex:1;min-height:0}
+.arena .btn{position:absolute;left:0;top:0;white-space:nowrap}
+.arena .zone{left:0;bottom:0}
+.arena .twins{position:absolute;inset:0;display:grid;grid-template:repeat(2,1fr)/repeat(4,1fr);gap:8px}
+.arena .twins .btn{position:static;padding:0;font-size:14px}
+.paper{position:absolute;width:118px;height:74px;padding:6px;border:1px solid #888;background:#fffef5;box-shadow:0 2px 6px #0005;font-size:12px;line-height:1.2;text-align:center}
+.paper.fly{animation:flyin .9s ease-out backwards}
+@keyframes flyin{from{translate:620px -90px;rotate:300deg;opacity:.3}}
+.gust{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;background:linear-gradient(270deg,rgba(120,190,255,.75),rgba(200,230,255,.25));animation:gust 3.2s forwards}
+@keyframes gust{0%{opacity:0}10%,80%{opacity:1}to{opacity:0}}
+.gust .win{position:absolute;right:10px;top:4%;height:92%;width:130px;border:7px solid #7a4a20;background:linear-gradient(#0d2347,#4a78b5);perspective:400px;font-size:30px;display:flex;align-items:center;justify-content:center}
+.gust .win i{position:absolute;top:0;bottom:0;width:50%;border:5px solid #a9713f;background:rgba(210,235,255,.55)}
+.gust .win i:nth-child(1){left:0;transform-origin:left;animation:openl .5s .2s ease-out forwards}.gust .win i:nth-child(2){right:0;transform-origin:right;animation:openr .5s .2s ease-out forwards}
+@keyframes openl{to{transform:rotateY(-110deg)}}@keyframes openr{to{transform:rotateY(110deg)}}
+.gust p{position:absolute;right:160px;top:10%;background:#fff;border:3px solid #1b263b;border-radius:14px;padding:8px 14px;font-size:17px;font-weight:800;animation:pop .3s .5s backwards}
+.gust span{position:absolute;right:-60px;font-size:34px;animation:blow .9s linear infinite}
+@keyframes blow{to{transform:translateX(-1000px) rotate(-360deg)}}
+.windy{animation:shake .15s 8}
+.arena .blink{left:50%;top:50%;transform:translate(-50%,-50%);width:260px;height:84px;font-size:24px}
+.rules li{margin:0 0 8px 6px}.rules ol{padding-left:20px}
+.cap{flex:1;min-height:0;display:flex;gap:14px}
+.grid{flex:2;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4px;min-height:0}
+.grid button{border:2px solid var(--line);background:#eef3f7;border-radius:4px;font-size:34px;line-height:1;padding:0;min-height:0;overflow:hidden;touch-action:none}
+.grid button[aria-pressed=true]{border-color:#1565c0;background:#90caf9;box-shadow:inset 0 0 0 2px #1565c0}
+.grid .hint{outline:3px dashed #2e7d32;outline-offset:-5px}
+.cap .side{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
+#val{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#track{position:relative;height:60px;margin:0 22px;touch-action:none}
+#track::before{content:"";position:absolute;left:0;right:0;top:25px;height:10px;border-radius:5px;background:linear-gradient(90deg,#90a4ae,#eceff1,#90a4ae);border:1px solid #607d8b}
+#knob{position:absolute;top:6px;width:44px;height:48px;margin-left:-22px;font-size:38px;line-height:48px;text-align:center}
+.q{font-size:19px;font-weight:700}
+.stamps{flex:1;min-height:0;display:flex;gap:14px}
+.stamps button{flex:1;border:4px double #b3132b;border-radius:10px;background:#fff0f0;color:#b3132b;font-size:22px;font-weight:800;touch-action:none}
+.stamps button.on{background:#b3132b;color:#fff}
+
+.cheque{background:linear-gradient(135deg,#f1f8e9,#c8e6c9);color:#1b3a1e;border:3px double #2e7d32;border-radius:8px;padding:8px 14px;text-align:left}
+.cheque .amt{font-size:34px;font-weight:900;line-height:1.1}
+.prog{position:relative;height:26px;border:2px solid var(--accent);border-radius:5px;background:#fff;overflow:hidden}
+.prog b{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(45deg,#c1121f 0 10px,#fff3 10px 20px),#e57373;width:0}
+.prog span{position:absolute;inset:0;text-align:center;font-weight:800;color:#111;line-height:22px;text-shadow:0 0 4px #fff,0 0 4px #fff}
+.kick{flex:1;min-height:0;display:flex;gap:14px}
+.kick button{flex:1;font-size:20px;font-weight:800;touch-action:none}
+#printer{position:absolute;left:50%;top:50%;width:120px;margin:-62px 0 0 -60px;text-align:center;pointer-events:none}
+#printer .ico{font-size:58px;line-height:1.1}
+.shaking{animation:shake .12s infinite}
+
+.sheet{position:absolute;inset:0;padding:8px calc(12px + var(--sr)) 8px calc(12px + var(--sl));z-index:2}
+.intro{display:flex;gap:14px;align-items:center;justify-content:center;min-height:100%;max-width:820px;margin:auto}
+.intro .crest{width:92px;height:112px;flex:none}
+.intro h1{font-size:21px;line-height:1.1;color:var(--accent)}.intro h2{font-size:14px;font-weight:600;margin-bottom:6px}
+.intro p{margin-bottom:6px;font-size:14px}.intro .row{justify-content:flex-start}
+.fin{max-width:760px;min-height:100%;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:5px;text-align:center;background:#fffbe6;color:#1b263b;border:3px double #c1121f;border-radius:8px;padding:6px 14px;font-size:14px;line-height:1.25}
+.fin h1{font-size:18px;line-height:1.1;color:#c1121f}
+.cols{display:flex;gap:10px}
+.cols>div{padding:6px 12px;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.cols>div>div{display:flex;justify-content:space-between;gap:10px}
+.cols .cheque{flex:1.4}.cols .sum{border-top:2px solid #2e7d32;padding-top:3px;font-size:17px}
+.coupon{flex:1;background:#fff3cd;color:#4a3200;border:3px dashed #b8860b;border-radius:8px}
+.cols b{white-space:nowrap}
+.fin .row{flex-wrap:nowrap}
+.code{align-self:center;font:800 21px/1.3 ui-monospace,Menlo,monospace;background:#fff;border:2px solid #0b6b2e;color:#0b6b2e;padding:2px 14px;border-radius:4px;white-space:nowrap;-webkit-user-select:text;user-select:text}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;text-align:left}
+.egg{background:#c1121f;color:#fff;border-radius:8px;padding:4px 12px;font-size:12.5px;line-height:1.25;border:0}
+.tube{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.tube iframe{flex:1;min-height:200px;aspect-ratio:16/9;max-width:100%;border:0;border-radius:8px;background:#000}
+.tube a{color:#fff;align-self:center}
+body.feast{background:repeating-linear-gradient(45deg,#c1121f 0 28px,#0b6b2e 28px 56px)!important}
+#again{white-space:nowrap;background:none;border:0;text-decoration:underline;font-size:13px}
+body[data-stage="6"] .sheet{padding-top:4px;padding-bottom:4px}
+body[data-stage="0"] #hud,body[data-stage="6"] #hud,body[data-stage="6"] #msg{display:none}
+
+.block{position:fixed;inset:0;z-index:100;background:#1d3557;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px;font-size:17px}
+.block b{font-size:24px}.block .ico{font-size:60px;line-height:1}
+@media (orientation:portrait){#portrait{display:flex}}
+body.nophone #nophone{display:flex;z-index:110}
+@media (prefers-reduced-motion:reduce){
+ #snow,.confetti{display:none!important}
+ #lights i,.shaking,.card,.pt,.bam{animation:none!important}
+}
+</style>
+</head>
+<body data-stage="0">
+<div id="snow" aria-hidden="true"></div>
+<div id="app">
+ <header id="hud">
+  <div id="fill"></div>
+  <button id="tree" aria-label="Choinka"><svg viewBox="0 0 36 42" aria-hidden="true"><path d="M18 9L7 22h5L4 35h28l-8-13h5z" fill="#2e9e4f" stroke="#0b5226"/><path d="M15 35h6v6h-6z" fill="#7a4a20"/><circle cx="14" cy="27" r="2" fill="#ff5252"/><circle cx="22" cy="30" r="2" fill="#ffd600"/><circle cx="19" cy="20" r="2" fill="#40c4ff"/><path d="M18 0l2.500 5.500 6 .6-4.500 4 1.300 5.900-5.300-3.100-5.300 3.100 1.300-5.900-4.500-4 6-.6z" fill="#ffd600" stroke="#b88600" stroke-width=".7"/></svg></button>
+  <div id="face" title="Złość Sabiny"></div>
+  <button id="mute"></button>
+ </header>
+ <div id="main">
+  <div id="lights" aria-hidden="true"></div>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <main id="area"></main>
+ </div>
+</div>
+<div id="portrait" class="block"><div class="ico">🔄📱</div><b>Obróć telefon poziomo</b><span>Nic się nie dzieje? Wyłącz blokadę obrotu ekranu na pasku szybkich ustawień telefonu. Urząd poczeka, sprawa jest wstrzymana.</span></div>
+<div id="nophone" class="block"><div class="ico">📱</div><b>Ta sprawa wymaga telefonu</b><span>Urząd obsługuje wyłącznie petentów z ekranem dotykowym. Otwórzcie ten link na telefonie, trzymając go poziomo.</span></div>
+
+<script>
+'use strict';
+// ---------- Names, amounts, codes, tuning ----------
+const CFG = {
+  prize: 300, bonus: 50, code: 'WESOŁYCH-ŚWIĄT', song: '0BikBZ01xzU',
+  store: 'urzad-mikolaja-2',
+  rage: { step: 17, idle: 90000, lasts: 10 }, // % per failure, ms without progress that fill it, seconds of easy mode
+  kungfu: { hits: 12, visible: [1.5, 0.9], taboo: 0.25, pairs: 6, pairWindow: 500, pairWindowWeak: 1500,
+    belt: 1.1, combo: [3, 4, 5], step: 0.55,
+    boss: 50, regen: 3, regenIdle: 10, lastStand: 0.2, regenLast: 6, regenLastIdle: 18 }, // seconds, except the pair windows (ms)
+  captchaHold: 1.2,
+  fee: { target: 24.12, tol: 0.30, drift: 1.1 },
+  stampWindow: 400, stampWindowWeak: 2000,
+  van: { goal: 40, bonusFrom: 10, cartEvery: 8, firstTwist: 5, twistRest: 3, swap: 6, snow: 6, check: 2, turbo: 7, nobrakes: 7, glare: 6, warn: 1.8,
+    iceGrip: 1.7, turboSpeed: 1.9, turboSpeedWeak: 1.4,
+    fall: [2.4, 1.4], every: [1.2, 0.8], cross: 1.45 },
+  snake: { goal: 20, speed: [6, 8.5], billFrom: 4, billEvery: 6, sackFrom: 6, sackEvery: 7, sackFor: 5,
+    turbo: 1.6, modeFirst: 5, modeWarn: 1.8, turboWarn: 3, turboFor: 5, backFor: 8, darkFor: 7, fatFor: 12, fatMax: 2, fatSlow: 3, modeRest: 4 },
+  music: { bpm: 150, volume: 0.07 },
+  kicks: 30, holdFor: 6, holdForWeak: 2.5,
+};
+
+/* PURE-START */
+const altHit = (st, side, gain = 1, back = 2) => side === st.last
+  ? { count: Math.max(0, st.count - back), last: side }
+  : { count: st.count + gain, last: side };
+const sliderOk = (value, target, tol) => Math.abs(Math.round(value * 100) / 100 - target) <= tol + 1e-9;
+const starTap = (times, now, need = 5, win = 3000) => {
+  const recent = [...times, now].filter(t => now - t <= win);
+  return recent.length >= need ? { times: [], hit: true } : { times: recent, hit: false };
+};
+const stampsAgree = (a, b, win) => a != null && b != null && Math.abs(a - b) <= win;
+const seqHit = (seq, pos, i) => seq[pos] !== i ? 'bad' : pos + 1 === seq.length ? 'done' : 'ok';
+// One step on a board whose edges wrap. The tail cell is free to enter unless the snake is growing.
+const snakeStep = (body, dir, cols, rows, growing) => {
+  const x = (body[0].x + dir.x + cols) % cols, y = (body[0].y + dir.y + rows) % rows;
+  const rest = growing ? body : body.slice(0, -1);
+  return { body: [{ x, y }, ...rest], bit: rest.some(c => c.x === x && c.y === y) };
+};
+// Which way a points when its neighbour in the body is b, also across a wrapped edge.
+const facing = (a, b) => {
+  const one = d => Math.abs(d) > 1 ? -Math.sign(d) : d;
+  return { x: one(a.x - b.x), y: one(a.y - b.y) };
+};
+// The other end starts to lead, straight on or sideways if its own body is in the way.
+const turnAround = (body, cols, rows) => {
+  const back = [...body].reverse(), d = facing(back[0], back[1]);
+  const ways = [d, { x: d.y, y: d.x }, { x: -d.y, y: -d.x }];
+  return { body: back, dir: ways.find(w => !snakeStep(back, w, cols, rows, true).bit) || d };
+};
+const freeCells = (cols, rows, taken) => {
+  const used = new Set(taken.map(c => c.y * cols + c.x)), out = [];
+  for (let i = 0; i < cols * rows; i++) if (!used.has(i)) out.push({ x: i % cols, y: Math.floor(i / cols) });
+  return out;
+};
+/* PURE-END */
+
+// ---------- Shared state and helpers ----------
+const $ = q => document.querySelector(q);
+const area = $('#area');
+const params = new URLSearchParams(location.search);
+const DEV = params.has('dev');
+const portrait = matchMedia('(orientation: portrait)');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const zl = v => v.toFixed(2).replace('.', ',');
+const noDefault = e => { if (e.cancelable) e.preventDefault(); };
+
+const state = {
+  stage: 0, weak: false, idle: 0, rage: 0, onWeak: null, // weak = easy mode while Sabina rages; onWeak runs when it turns on or off
+  saved: { done: 0, belt: '', bonus: '', mute: false, won: false, stats: null, final: null }, // belt/bonus (cart): '' | 'caught' | 'auto'
+};
+const newStats = () => ({ ms: 0, whiffs: 0, bursts: 0, calms: 0 });
+try { Object.assign(state.saved, JSON.parse(localStorage.getItem(CFG.store)) || {}); } catch {}
+state.saved.stats = { ...newStats(), ...state.saved.stats };
+const save = () => { try { localStorage.setItem(CFG.store, JSON.stringify(state.saved)); } catch {} };
+
+let audio;
+function unlockAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // newer iPhones: play despite silent mode
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch {}
+}
+function beep(freq, dur = 0.09, type = 'square', delay = 0) {
+  if (!audio || audio.state !== 'running' || state.saved.mute) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  ok: () => [660, 880].forEach((f, i) => beep(f, 0.1, 'square', i * 0.08)),
+  bad: () => beep(140, 0.2, 'sawtooth'),
+  tick: () => beep(420, 0.05),
+  fanfare: () => [523, 523, 523, 698, 880, 784, 880, 1047].forEach((f, i) => beep(f, 0.2, 'square', i * 0.14)),
+};
+
+// Background music: public domain carols, [midi note, beats], one bass chord root per four beats.
+const SONGS = [
+  { notes: '76 1 76 1 76 2 76 1 76 1 76 2 76 1 79 1 72 1.5 74 .5 76 4 77 1 77 1 77 1.5 77 .5 77 1 76 1 76 1 76 .5 76 .5 76 1 74 1 74 1 76 1 74 2 79 2 76 1 76 1 76 2 76 1 76 1 76 2 76 1 79 1 72 1.5 74 .5 76 4 77 1 77 1 77 1.5 77 .5 77 1 76 1 76 1 76 .5 76 .5 79 1 79 1 77 1 74 1 72 4',
+    bass: 'C C C C F C G G C C C C F C G C' }, // Jingle Bells
+  { notes: '79 1.5 77 .5 76 1 74 1 72 1 74 1 76 1 72 1 74 .5 76 .5 77 .5 74 .5 76 1.5 74 .5 72 1 71 1 72 2 79 1.5 77 .5 76 1 74 1 72 1 74 1 76 1 72 1 74 .5 76 .5 77 .5 74 .5 76 1.5 74 .5 72 1 71 1 72 2 74 1.5 76 .5 77 1 74 1 76 1.5 77 .5 79 1 74 1 76 .5 78 .5 79 1 81 .5 83 .5 84 1 83 1 81 1 79 2 79 1.5 77 .5 76 1 74 1 72 1 74 1 76 1 72 1 81 .5 81 .5 81 .5 81 .5 79 1.5 77 .5 76 1 74 1 72 2',
+    bass: 'C C G C C C G C G C C G C C F C' }, // Deck the Halls
+];
+const TUNE = []; // { at, midi, len } in beats, both songs in a row
+let tuneLen = 0;
+for (const { notes, bass } of SONGS) {
+  let at = tuneLen; const n = notes.split(' ').map(Number);
+  for (let i = 0; i < n.length; i += 2) { TUNE.push({ at, midi: n[i], len: n[i + 1] }); at += n[i + 1]; }
+  bass.split(' ').forEach((c, i) => {
+    const root = { C: 48, F: 53, G: 55 }[c], t = tuneLen + i * 4;
+    for (const [d, k] of [[0, 0], [1, 7], [2, 4], [3, 7]]) TUNE.push({ at: t + d, midi: root + k, len: 0.8, soft: true });
+  });
+  tuneLen = at + 4;
+}
+TUNE.sort((a, b) => a.at - b.at);
+let musicOut, tuneT0 = 0, tuneI = 0;
+function playMusic() { // called on a timer, plans the next half a second
+  if (!audio || audio.state !== 'running') return;
+  if (!musicOut) { musicOut = audio.createGain(); musicOut.connect(audio.destination); tuneT0 = audio.currentTime + 0.2; }
+  musicOut.gain.value = state.saved.mute || state.stage === 6 ? 0 : CFG.music.volume;
+  const now = audio.currentTime, beat = 60 / CFG.music.bpm;
+  for (;;) {
+    const n = TUNE[tuneI], t = tuneT0 + n.at * beat;
+    if (t > now + 0.6) return;
+    if (t >= now) {
+      const o = audio.createOscillator(), g = audio.createGain(), end = t + n.len * beat;
+      o.type = 'triangle'; o.frequency.value = 440 * 2 ** ((n.midi - 69) / 12);
+      g.gain.setValueAtTime(n.soft ? 0.35 : 1, t); g.gain.exponentialRampToValueAtTime(0.01, end);
+      o.connect(g).connect(musicOut); o.start(t); o.stop(end);
+    }
+    if (++tuneI === TUNE.length) { tuneI = 0; tuneT0 += tuneLen * beat; }
+  }
+}
+setInterval(playMusic, 200);
+document.addEventListener('visibilitychange', () => { // no music from a pocket
+  if (audio) (document.hidden ? audio.suspend() : audio.resume()).catch(() => {});
+});
+sfx.breath = (from, to, dur = 2.2) => { // filtered noise
+  if (!audio || audio.state !== 'running' || state.saved.mute) return;
+  const t = audio.currentTime, src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  const buf = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  src.buffer = buf; f.type = 'lowpass';
+  f.frequency.setValueAtTime(from, t); f.frequency.linearRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.12, t + dur / 2); g.gain.linearRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(audio.destination); src.start(t);
+};
+const say = t => {
+  const m = $('#msg'); m.textContent = t;
+  m.style.animation = 'none'; void m.offsetWidth; m.style.animation = ''; // restarts the fade of a floating message
+};
+const FACES = [[84, '🤬'], [60, '😡'], [35, '😤'], [15, '😒'], [0, '😌']];
+function drawMood() {
+  $('#hud').classList.toggle('burn', state.weak);
+  $('#fill').style.clipPath = `inset(${100 - state.rage}% 0 0 0)`;
+  $('#face').textContent = state.weak ? Math.ceil(state.rage / 100 * CFG.rage.lasts) : FACES.find(f => state.rage >= f[0])[1];
+}
+const playing = () => state.stage >= 1 && state.stage <= 5;
+function fail(text) {
+  if (text) say(text);
+  sfx.bad();
+  if (state.weak) return;
+  state.rage = Math.min(100, state.rage + CFG.rage.step); drawMood();
+}
+const progress = () => { state.idle = 0; };
+
+// Everything a screen registers lives in a scope; timers run on the frame clock, so they pause with the game.
+function scope() {
+  const offs = [], timers = [], loops = [];
+  let dead = false, raf = 0, last = 0;
+  const s = {
+    frozen: false,
+    on(target, ev, fn, opt) { target.addEventListener(ev, fn, opt); offs.push(() => target.removeEventListener(ev, fn, opt)); },
+    after(ms, fn) { timers.push({ ms, fn }); },
+    loop(fn) { loops.push(fn); },
+    // Calls fn whenever held fingers can no longer be trusted.
+    onRelease(fn) {
+      s.on(window, 'blur', fn); s.on(document, 'visibilitychange', fn); s.on(portrait, 'change', fn);
+      for (const ev of ['touchend', 'touchcancel']) s.on(window, ev, e => { if (!e.touches.length) fn(); });
+    },
+    end() { dead = true; cancelAnimationFrame(raf); offs.splice(0).forEach(f => f()); },
+  };
+  const frame = now => {
+    raf = requestAnimationFrame(frame);
+    const dt = clamp(now - (last || now), 0, 50); last = now;
+    if (s.frozen || portrait.matches) return;
+    if (playing()) {
+      state.saved.stats.ms += dt;
+      if (state.weak) {
+        state.rage = Math.max(0, state.rage - dt / 10 / CFG.rage.lasts);
+        if (!state.rage) {
+          state.weak = false; say('Sabina ochłonęła. Koniec ułatwień.');
+          if (state.onWeak) state.onWeak();
+        }
+        drawMood();
+      } else if (state.rage >= 100 || (state.idle += dt) > CFG.rage.idle) return rageCard(s);
+    }
+    for (const t of [...timers]) {
+      if ((t.ms -= dt) > 0) continue;
+      timers.splice(timers.indexOf(t), 1); t.fn();
+      if (dead) return;
+    }
+    for (const f of loops) { f(dt / 1000); if (dead) return; }
+  };
+  raf = requestAnimationFrame(frame);
+  return s;
+}
+
+// Works for any finger (iOS gives no click to a second one); detail 0 is a keyboard click.
+function tap(s, btn, fn) {
+  s.on(btn, 'touchstart', noDefault, { passive: false });
+  s.on(btn, 'pointerdown', e => { if (!e.button && !btn.disabled) fn(e); });
+  s.on(btn, 'click', e => { if (e.detail === 0) fn(e); });
+}
+// Real click, for actions that need user activation. Ignores ghost clicks left over from the previous screen.
+function click(s, btn, fn) {
+  const born = performance.now();
+  s.on(btn, 'click', e => { if (performance.now() - born > 500) fn(e); });
+}
+const devKey = e => !DEV ? null : e.code === 'Space' ? 'L' : e.key === 'Shift' ? 'R' : null;
+function devKeys(s, fn) {
+  if (!DEV) return;
+  s.on(window, 'keydown', e => { const k = devKey(e); if (k) { e.preventDefault(); fn(k, true); } });
+  s.on(window, 'keyup', e => { const k = devKey(e); if (k) { e.preventDefault(); fn(k, false); } });
+}
+// A finger that started on the zone counts until it is lifted.
+function holdZone(s, el, side, onChange) {
+  const ids = new Set(); let key = false, was = false;
+  const upd = () => {
+    const on = ids.size > 0 || key;
+    if (on === was) return;
+    was = on; el.classList.toggle('held', on); if (onChange) onChange(on);
+  };
+  const h = { get on() { return was; }, clear() { ids.clear(); key = false; upd(); } };
+  s.on(el, 'touchstart', noDefault, { passive: false });
+  s.on(el, 'pointerdown', e => { ids.add(e.pointerId); upd(); });
+  for (const ev of ['pointerup', 'pointercancel']) s.on(window, ev, e => { ids.delete(e.pointerId); upd(); });
+  s.onRelease(h.clear);
+  devKeys(s, (k, down) => { if (k === side) { key = down; upd(); } });
+  return h;
+}
+function card(s, html, label, done) {
+  s.frozen = true;
+  const wrap = document.createElement('div');
+  wrap.className = 'card-wrap';
+  wrap.innerHTML = `<div class="card" role="dialog" aria-live="polite">${html}<button class="btn">${label}</button></div>`;
+  area.append(wrap);
+  const born = performance.now();
+  tap(s, wrap.querySelector('.card > .btn:last-child'), () => {
+    if (performance.now() - born < 700) return; // frantic taps must not dismiss it unread
+    wrap.remove(); s.frozen = false; done();
+  });
+}
+// The full meter stops the game: ten easy seconds, or a deep breath and back to normal.
+function rageCard(s) {
+  s.frozen = true; state.rage = 100; progress(); drawMood();
+  const wrap = document.createElement('div'), born = performance.now(), stats = state.saved.stats;
+  wrap.className = 'card-wrap rage';
+  wrap.innerHTML = `<div class="card" role="dialog" aria-live="assertive"><h2>🌋 SABINA ZARAZ WYBUCHNIE!</h2><p>Komisja odsuwa się od stołu. Co robicie?</p>
+    <div class="row"><button class="btn">🌋 Niech wybuchnie!<small>${CFG.rage.lasts} sekund ułatwienia</small></button><button class="btn">🧘 Mateusz, uspokój Sabinę<small>gramy dalej z honorem</small></button></div></div>`;
+  area.append(wrap);
+  [90, 70, 110, 60].forEach((f, i) => beep(f, 0.3, 'sawtooth', i * 0.12));
+  const later = (ms, fn) => setTimeout(() => { if (wrap.isConnected) fn(); }, ms); // a skipped stage drops the rest
+  const countdown = (n, done) => {
+    if (!n) { wrap.remove(); s.frozen = false; return done && done(); }
+    wrap.innerHTML = `<div class="tick">${n}</div>`; beep(440, 0.08);
+    later(600, () => countdown(n - 1, done));
+  };
+  const [burst, calm] = wrap.querySelectorAll('button');
+  const choose = (b, fn) => tap(s, b, () => { if (performance.now() - born > 900) fn(); }); // not by accident
+  choose(burst, () => {
+    stats.bursts++; save();
+    countdown(3, () => {
+      state.weak = true; drawMood(); say('Sabina przejmuje sprawę! Wszyscy pod stół!');
+      if (state.onWeak) state.onWeak();
+    });
+  });
+  choose(calm, () => {
+    stats.calms++; save();
+    wrap.innerHTML = '<div class="breath"><div>😡</div><span>Wdech...</span></div>';
+    const b = wrap.firstChild, set = (face, text) => { b.firstChild.textContent = face; b.lastChild.textContent = text; };
+    later(50, () => { b.classList.add('in'); wrap.classList.add('cool'); sfx.breath(300, 1400); });
+    later(2400, () => { b.classList.remove('in'); set('😮‍💨', 'Wydech...'); state.rage = 0; drawMood(); sfx.breath(1400, 200); });
+    later(4600, () => set('😌', pick(['Mateusz powiedział „spokojnie”. O dziwo, zadziałało.', 'Sabina policzyła do dziesięciu. Zatrzymała się na czterech.', 'Komisja też odetchnęła.'])));
+    later(6600, () => countdown(3));
+  });
+}
+const confetti = () => '<div class="confetti" aria-hidden="true">' + Array.from({ length: 36 }, () =>
+  `<i style="left:${Math.random() * 100}%;font-size:${12 + Math.random() * 14}px;animation-duration:${3 + Math.random() * 4}s;animation-delay:-${Math.random() * 7}s">${pick(['🎉', '🎊', '⭐', '🎄', '🥟', '💰', '🔔'])}</i>`).join('') + '</div>';
+
+// Matches the canvas bitmap to its box; true when the size differs from the one last seen.
+function fit(c, ctx, W, H) {
+  if (c.clientWidth === W && c.clientHeight === H) return false;
+  const d = Math.min(2, devicePixelRatio || 1);
+  c.width = c.clientWidth * d; c.height = c.clientHeight * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  return true;
+}
+const textOn = ctx => (t, x, y, size, color = '#14331f', align = 'center') => {
+  ctx.font = `700 ${size}px system-ui,sans-serif`; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y);
+};
+
+// ---------- Flow ----------
+let cleanup = null;
+function clearScreen() {
+  if (cleanup) cleanup();
+  cleanup = null; area.innerHTML = ''; say('');
+}
+function go(n) {
+  clearScreen();
+  Object.assign(state, { stage: n, weak: false, idle: 0, rage: 0, onWeak: null });
+  document.body.dataset.stage = n;
+  drawMood();
+  cleanup = [intro, stage1, stage2, stage3, stage4, stage5, finale][n]();
+}
+function complete(n) { if (n === 5) state.saved.final = { ...state.saved.stats }; state.saved.done = Math.max(state.saved.done, n); save(); }
+function finish(s, n, html) {
+  complete(n); sfx.fanfare();
+  card(s, html, 'Dalej', () => go(n + 1));
+}
+const CART = '<div style="font-size:30px;line-height:1.1">🛒🪵</div>';
+const BELT = '<svg viewBox="0 0 100 70" width="60" height="42" aria-hidden="true"><g fill="#16181d" stroke="#e0b94a" stroke-width="2.500" stroke-linejoin="round"><path d="M2 14h96v17H2z"/><path d="M42 28L24 62l15 5 15-34zM58 28l18 34-15 5-15-34z"/><rect x="38" y="9" width="24" height="27" rx="6"/></g><path d="M29 54l14 5M71 54l-14 5" stroke="#ffcf33" stroke-width="4"/></svg>';
+const CART_TEXT = `<p>Super wózeczek Mateusza. Panele winylowe wwiezione tylko do schowka. Oszczędność Sławka: 500 zł.</p><p><b>Premia dla Mateusza: +${CFG.bonus} zł</b></p>`;
+const BELT_TEXT = `<p>Lata treningów wreszcie się opłaciły. Dosłownie.</p><p><b>Premia dla Sabiny: +${CFG.bonus} zł</b></p>`;
+const FINDS = { // a skipped stage still hands over its bonus
+  1: ['belt', `${BELT}<h2>ZNAJDŹKA! Czarny Pas Sabiny.</h2><p>Pas zawiązał się sam.</p>${BELT_TEXT}`],
+  3: ['bonus', `${CART}<h2>ZNAJDŹKA! Wózeczek dojechał sam.</h2>${CART_TEXT}`],
+};
+function skip() {
+  if (!playing()) return;
+  const n = state.stage;
+  complete(n); sfx.ok();
+  const [key, html] = FINDS[n] || [];
+  if (!key || state.saved[key]) return go(n + 1);
+  state.saved[key] = 'auto'; save();
+  clearScreen(); Object.assign(state, { weak: false, rage: 0, onWeak: null }); drawMood();
+  const s = scope(); cleanup = s.end;
+  card(s, html, 'Dalej', () => go(n + 1));
+}
+
+function intro() {
+  const s = scope(), sv = state.saved, resume = sv.done > 0 && sv.done < 5;
+  area.innerHTML = `<div class="sheet scroll"><div class="intro">
+    <svg class="crest" viewBox="0 0 46 56" aria-hidden="true"><path d="M3 3h40v28c0 12-10 18-20 23C13 49 3 43 3 31z" fill="#c1121f" stroke="#e0b94a" stroke-width="3"/><path d="M23 10l4 9 9 1-7 6 2 10-8-5-8 5 2-10-7-6 9-1z" fill="#fff"/></svg>
+    <div><h1>Urząd Świętego Mikołaja</h1><h2>Wydział Prezentów Pieniężnych, sprawa nr M-24/12</h2>
+    <p><b>W sprawie:</b> Sabina i Mateusz zażyczyli sobie pieniędzy zamiast prezentów. Prezent finansują Sławek i Patrycja, a Urząd wydaje go zgodnie z procedurą.</p>
+    <p>Do załatwienia sprawy potrzebne są <b>dwie osoby i jeden telefon</b>. Połóżcie go między sobą i używajcie palców obojga. Postępowanie nadzoruje Komisja w składzie: Czesław i Ania.</p>
+    <div class="row">${resume ? '<button class="btn" id="resume">Wznów sprawę</button><button class="btn alt" id="start">Zacznij od nowa</button>'
+      : '<button class="btn" id="start">Złóż wniosek o prezent</button>'}${sv.won ? '<button class="btn alt" id="show">Pokaż protokół</button>' : ''}</div></div>
+  </div></div>`;
+  click(s, $('#start'), () => { Object.assign(sv, { done: 0, belt: '', bonus: '', stats: newStats(), mute: false }); save(); drawMute();
+    card(s, '<h2>🔊 Włączcie dźwięk!</h2><p>Urząd <b>gorąco zachęca do gry z dźwiękiem</b>, bez niego tracicie połowę zabawy.</p><p>⚠️ <b>WAŻNE, zwłaszcza na iPhonie:</b> na czas gry wyłączcie <b>tryb cichy</b> (🔕, przełącznik lub przycisk z boku telefonu) i dajcie głośniej.</p><p>🎶 W tle cały czas leci muzyka, więc <b>powinniście ją już słyszeć</b> ;)</p>', 'Słychać, gramy!', () => go(1));
+  });
+  if (resume) click(s, $('#resume'), () => go(sv.done + 1));
+  if (sv.won) click(s, $('#show'), () => go(6));
+  return s.end;
+}
+
+// ---------- Stage 1 ----------
+const DUMMY = `<svg viewBox="0 0 300 240" aria-hidden="true"><g stroke="#5d3a1a" stroke-width="3" stroke-linejoin="round">
+<path d="M96 226h108v11H96z" fill="#7a4a20"/><path d="M158 180l60 8-8 38h-17l5-24-42-5z" fill="#b97f45"/>
+<rect x="122" y="22" width="56" height="206" rx="12" fill="#c98d55"/>
+<path d="M126 106L40 114v14l86 4zM174 106l86 8v14l-86 4z" fill="#dba56c"/><path d="M142 146l64 12-3 14-64-6z" fill="#dba56c"/></g>
+<path d="M134 184v34M144 192v28M166 134v34M132 134v16" stroke="#a9713f" stroke-width="2.500" stroke-linecap="round"/>
+<path d="M130 52l15 7M170 52l-15 7" stroke="#3b2413" stroke-width="5" stroke-linecap="round"/><circle cx="139" cy="66" r="6" fill="#fff"/><circle cx="161" cy="66" r="6" fill="#fff"/><circle cx="140" cy="67" r="3"/><circle cx="160" cy="67" r="3"/>
+<path d="M136 91q14-13 28 0" fill="none" stroke="#3b2413" stroke-width="4" stroke-linecap="round"/>
+<path d="M122 34q8-34 50-29l18 21-20-6 6 14z" fill="#c1121f"/><rect x="117" y="31" width="66" height="11" rx="5" fill="#fff" stroke="#ccc"/><circle cx="191" cy="28" r="7" fill="#fff" stroke="#ccc"/></svg>`;
+// Hit points in % of the area: 0-2 on Sabina's side, 3-5 on the post, 6-8 on Mateusz's side.
+const POINTS = [[14, 18], [32, 50], [14, 82], [50, 15], [50, 50], [50, 85], [86, 18], [68, 50], [86, 82]];
+const ANY = POINTS.map((_, i) => i);
+const TABOO = [
+  ['🥟', 'Pieróg! Jedzenia się nie bije.'],
+  ['👓', 'Okulary Czesława! Szukał ich od rana.'],
+  ['🔮', 'Bombka po babci!'],
+];
+const HIT_JOKES = [
+  'Mateusz dostał rykoszetem. Mówi, że nic się nie stało, i wierzymy mu.',
+  'Kukła złożyła skargę do Komisji. Komisja akurat kibicuje.',
+  'Czesław dopinguje. Ania pyta, czy ta kukła coś jadła.',
+  'Lata treningów Sabiny widać gołym okiem. Kukła też już widzi.',
+];
+function stage1() {
+  const s = scope(), K = CFG.kungfu;
+  area.innerHTML = '<div class="game center"><button class="btn" id="gift">Odbierz prezent</button></div>';
+  say('Wszystko gotowe. Wystarczy odebrać prezent. Naprawdę, to tyle.');
+  const g = area.firstChild;
+  s.on(g, 'touchstart', noDefault, { passive: false });
+  tap(s, $('#gift'), begin);
+
+  function begin() {
+    g.classList.remove('center');
+    g.innerHTML = `<div class="dummy center">${DUMMY}</div><div id="count"></div>${POINTS.map(([x, y]) => `<div class="pt" style="left:${x}%;top:${y}%"></div>`).join('')}`;
+    const pts = [...g.querySelectorAll('.pt')], doll = g.querySelector('.dummy');
+    let mode = '', n = 0, wait = 0, left = 0, miss = 0, up = [], prev = [];
+    let seq = [], pos = 0, clock = null; // clock runs while the dummy shows the sequence, null = players' turn
+    const quiet = pts.map(() => 0); // a tap on a target that has just gone is not a whiff
+    const win = () => state.weak ? K.pairWindowWeak : K.pairWindow;
+    const count = () => {
+      $('#count').textContent = { warm: `Rozgrzewka ${n}/${K.hits}`, pair: `Atak we dwoje ${n}/${K.pairs}`, combo: `Kombinacja ${n}/${K.combo.length}`, boss: '' }[mode] || '';
+    };
+    const start = (m, text) => { mode = m; n = 0; wait = 0.6; prev = []; count(); say(text); };
+    const spot = pool => pick(pool.filter(i => !prev.includes(i)));
+    const show = (i, html, joke) => { pts[i].innerHTML = html; pts[i].classList.add('up'); up.push({ i, joke, at: null }); };
+    const hide = () => {
+      for (const u of up) { pts[u.i].className = 'pt'; quiet[u.i] = performance.now() + 300; }
+      up = [];
+    };
+    sfx.ok(); say('Prezentu pilnuje Kukła. Sabina, wiesz, co robić.');
+    card(s, `<h2>Trening kung fu</h2><p><b>Prezentu pilnuje Kukła. Sabina, wiesz, co robić.</b> Mateusz pomaga, spokojnie jak zawsze.</p>
+      <p>Uderzajcie palcami w 🎯, zanim się schowają. Nie bijcie pierogów 🥟, okularów 👓 ani bombek 🔮. Ciosy w próżnię trafiają do protokołu.</p><p>Lewa krawędź ekranu to <b>złość Sabiny</b>. Rośnie z każdą wpadką.</p>`, 'Do ataku', () =>
+      start('warm', `Rozgrzewka: trafcie ${K.hits} razy w 🎯. Bije, kto ma bliżej.`));
+
+    function pop() {
+      if (mode === 'warm') {
+        const [icon, joke] = !state.weak && Math.random() < K.taboo ? pick(TABOO) : ['🎯'];
+        show(spot(ANY), icon, joke);
+        left = state.weak ? 2.6 : K.visible[0] + (K.visible[1] - K.visible[0]) * n / (K.hits - 1);
+      } else if (mode === 'pair') {
+        show(spot([0, 1, 2]), '🎯<b>S</b>'); show(spot([6, 7, 8]), '🎯<b>M</b>');
+        left = state.weak ? 5 : 2.6;
+      } else {
+        show(spot(ANY), BELT);
+        left = state.weak ? 3 : Math.min(4, K.belt + Math.max(0, miss - 3) * 0.4);
+      }
+      prev = up.map(u => u.i);
+    }
+
+    function bam([x, y]) {
+      const b = document.createElement('div');
+      b.className = 'bam'; b.textContent = pick(['BAM!', 'HIJA!', 'ŁUP!']);
+      b.style.left = x + '%'; b.style.top = y + '%';
+      g.append(b); doll.classList.add('shaking');
+      s.after(220, () => doll.classList.remove('shaking')); s.after(450, () => b.remove());
+      beep(160, 0.1, 'sawtooth'); beep(520, 0.06, 'square', 0.04);
+    }
+
+    function hit(u) {
+      if (u.joke) {
+        hide(); wait = 0.5; n = Math.max(0, n - 1); count();
+        return fail(u.joke + ' Minus jeden punkt.');
+      }
+      bam(POINTS[u.i]);
+      if (mode === 'pair') {
+        u.at = performance.now(); pts[u.i].classList.add('done');
+        if (!stampsAgree(up[0].at, up[1].at, win())) return;
+      }
+      hide(); wait = 0.35; n++; progress(); count();
+      if (mode === 'belt') return gotBelt();
+      if (mode === 'warm' && n >= K.hits) {
+        sfx.ok();
+        return card(s, '<h2>Kukła się rozgrzała</h2><p>Runda druga, „Atak we dwoje”. <b>Sabina bije po lewej, w cele S. Mateusz po prawej, w cele M.</b></p><p>Oba cele musicie trafić <b>w tej samej chwili</b>. Liczenie na głos jest dozwolone, kłótnia o tempo też.</p>', 'Razem!', () =>
+          start('pair', 'Sabina: lewa strona, S. Mateusz: prawa strona, M. Oboje w tej samej chwili!'));
+      }
+      if (mode === 'pair' && n >= K.pairs) { sfx.ok(); return start('belt', 'Zaraz, coś czarnego miga za Kukłą! Łapcie, kto pierwszy!'); }
+      if (n % 3 === 0) say(pick(HIT_JOKES));
+    }
+
+    function gotBelt() {
+      state.saved.belt = 'caught'; save(); sfx.fanfare();
+      card(s, `${BELT}<h2>ZNAJDŹKA! Czarny Pas Sabiny.</h2>${BELT_TEXT}`, 'Biorę', () =>
+        card(s, '<h2>Kombinacja mistrza</h2><p>Kukła przechodzi do kontrataku. Zapala punkty po kolei, a wy <b>powtarzacie je w tej samej kolejności</b>. Pomyłka nic nie kosztuje, Kukła pokaże jeszcze raz.</p>', 'Pokaż, co umiesz', () => {
+          start('combo', '');
+          pts.forEach(p => { p.className = 'pt ring'; p.innerHTML = ''; });
+          newSeq();
+        }));
+    }
+
+    const hint = () => pts.forEach((p, i) => p.classList.toggle('next', state.weak && clock === null && seq[pos] === i));
+    function replay() { pos = 0; clock = -1; hint(); }
+    function newSeq() {
+      seq = [];
+      while (seq.length < K.combo[n]) seq.push(pick(ANY.filter(i => i !== seq[seq.length - 1])));
+      say(`Patrzcie uważnie, ${seq.length} ${seq.length < 5 ? 'ciosy' : 'ciosów'}. Kukła pokazuje...`);
+      replay();
+    }
+    function showSeq(dt) {
+      const was = Math.floor(clock / K.step); clock += dt;
+      const k = Math.floor(clock / K.step), on = clock % K.step < K.step * 0.75;
+      pts.forEach((p, i) => p.classList.toggle('lit', on && seq[k] === i));
+      if (k >= seq.length) { clock = null; say('Teraz wy! W tej samej kolejności.'); hint(); } else if (k > was && k >= 0) beep(300 + seq[k] * 60, 0.12);
+    }
+    function repeat(i) {
+      if (clock !== null || i === seq[pos - 1]) return; // still showing, or a double tap (neighbours never repeat)
+      const r = seqHit(seq, pos, i);
+      if (r === 'bad') {
+        fail(pick(['Nie ta kolejność. Kukła wzdycha i pokazuje jeszcze raz.', 'Pomyłka. Mateusz mówi, że nic nie szkodzi. Sabina ma inne zdanie.', 'Kukła uznaje to za improwizację. Od nowa.']));
+        return replay();
+      }
+      bam(POINTS[i]); pos++; hint();
+      if (r !== 'done') return;
+      n++; progress(); count(); sfx.ok();
+      if (n < K.combo.length) return newSeq();
+      card(s, `<h2>Kukła się wściekła!</h2><p>Koniec treningu, czas na <b>ostateczne starcie</b>. Kukła ma ${K.boss} punktów życia i <b>odzyskuje je, gdy przestajecie bić</b>.</p><p>Oboje naraz, wszystkimi palcami, jak najszybciej. Rozwalcie ją!</p>`, 'DO BOJU!', () => {
+        pts.forEach(p => { p.className = 'pt'; });
+        start('boss', 'Bijcie w Kukłę! Szybko, szybko, szybko!');
+        g.insertAdjacentHTML('beforeend', '<div class="prog" id="hp"><b></b><span></span></div>');
+      });
+    }
+
+    let hp = K.boss, low = K.boss, rest = 0, ko = false; // rest: seconds since the last punch
+    function punch(p) {
+      rest = 0; hp -= state.weak ? 2 : 1; bam(p);
+      const was = low; low = Math.min(low, hp);
+      if (low < was - 0.5) progress();
+      for (const [at, line] of [[35, 'Kukła trzeszczy! Nie przestawajcie!'], [20, 'Leci drzazga! Czesław krzyczy: „Jeszcze!”'], [10, 'Kukła resztką sił leczy się DWA RAZY szybciej! DOBIJCIE JĄ!']]) if (was > at && low <= at) say(line);
+      if (hp > 0) return;
+      ko = true; hp = 0; progress(); sfx.fanfare(); [120, 90, 60].forEach((f, i) => beep(f, 0.4, 'sawtooth', i * 0.12));
+      doll.classList.add('ko'); say('K.O.!');
+      s.after(1800, () => finish(s, 1, '<h2>Kukła w drzazgach!</h2><p>Mateusz spokojnie zamiata. Komisja pyta, czy nada się do kominka. Prezentu w środku nie było, był formularz. Trzeba go wypełnić.</p>'));
+    }
+    function boss(dt) {
+      if (!ko) { rest += dt; if (!state.weak) {
+        const last = hp < K.boss * K.lastStand, idle = rest > 0.6;
+        hp = Math.min(K.boss, hp + dt * (last ? (idle ? K.regenLastIdle : K.regenLast) : idle ? K.regenIdle : K.regen));
+      } }
+      $('#hp b').style.width = hp / K.boss * 100 + '%'; $('#hp span').textContent = `Kukła: ${Math.ceil(hp)}/${K.boss}`;
+      if (!ko) doll.style.filter = `sepia(${1 - hp / K.boss}) saturate(${1 + 3 * (1 - hp / K.boss)}) hue-rotate(${-30 * (1 - hp / K.boss)}deg)`;
+    }
+
+    state.onWeak = () => { if (up.some(u => u.joke)) hide(); if (mode === 'combo') hint(); };
+
+    s.on(g, 'pointerdown', e => {
+      if (s.frozen) return; // a card is open; also the very tap that opened this screen
+      const r = g.getBoundingClientRect();
+      if (mode === 'boss') {
+        const x = (e.clientX - r.left) / r.width * 100;
+        return !ko && x > 25 && x < 75 && punch([x, (e.clientY - r.top) / r.height * 100]);
+      }
+      const far = POINTS.map(([x, y]) => Math.hypot(e.clientX - r.left - x / 100 * g.clientWidth, e.clientY - r.top - y / 100 * g.clientHeight));
+      const i = far.indexOf(Math.min(...far)), near = far[i] <= (state.weak ? 42 : 36);
+      if (mode === 'combo' && (near || clock !== null)) return near && repeat(i);
+      const u = near && up.find(t => t.i === i);
+      if (u) return hit(u);
+      if (near && performance.now() < quiet[i]) return;
+      state.saved.stats.whiffs++;
+      fail('Cios w próżnię. ' + pick(['Powietrze nie stawiało oporu.', 'Komisja zapisała w protokole.', 'Kukła nawet nie mrugnęła.', 'Mateusz zachował spokój, choć było blisko.']));
+    });
+
+    s.loop(dt => {
+      if (mode === 'boss') return boss(dt);
+      if (mode === 'combo') return clock !== null && showSeq(dt);
+      if (!up.length) { if ((wait -= dt) <= 0) pop(); return; }
+      left -= dt;
+      const half = up.find(u => u.at !== null);
+      if (half) {
+        if (performance.now() - half.at <= win()) return;
+        half.at = null; pts[half.i].classList.remove('done'); left = Math.max(left, 1);
+        say(half === up[0] ? 'Sabina trafiła, Mateusz jeszcze się zastanawiał. Oboje naraz!' : 'Mateusz trafił, Sabina brała zamach. Oboje naraz!');
+      }
+      if (left <= 0) {
+        hide(); wait = 0.35;
+        if (mode === 'belt' && ++miss % 3 === 0) say('Pas znów się schował. Spokojnie, wróci, on lubi Sabinę.');
+      }
+    });
+  }
+  return s.end;
+}
+
+// ---------- Stage 2 ----------
+const RULES = [
+  'Prezent pieniężny jest prezentem, choć nie da się go rozpakować ze zdziwieniem.',
+  'Wnioskodawcy oświadczają, że mogli poprosić o skarpety i świadomie z tego zrezygnowali.',
+  'Za zdenerwowanie Sabiny odpowiada Mateusz. Za spokój Mateusza nie odpowiada nikt, on tak ma.',
+  'Rzucanie telefonem dozwolone jest wyłącznie na meble tapicerowane.',
+  'Mateusz dostarcza towar do sklepów na czas. Urząd nie składa takich deklaracji.',
+  'Ofertę na ten prezent mogłaby przygotować Sabina z Agata Meble, w trzech wariantach, ale zabrania tego konflikt interesów.',
+  'Przyciski w tym formularzu mogą zmienić miejsce bez podania przyczyny.',
+  'Komisja w składzie Czesław i Ania ma prawo śmiać się w dowolnym momencie.',
+  'Komisję wolno przekupić sernikiem. Makowiec wymaga osobnego wniosku.',
+  'Starszeństwo Sławka wynosi 2 lata i nie podlega przedawnieniu.',
+  'Kto nie doczytał do tego punktu, ten zmywa po Wigilii.',
+  'Akceptacja regulaminu oznacza, że nikt go nie przeczytał, i jest to zgodne z regulaminem.',
+];
+const FOOD = { '🥐': 'rogal', '🌮': 'taco', '👂': 'ucho', '🐚': 'muszla', '🥪': 'kanapka', '🍤': 'krewetka', '🌙': 'księżyc' };
+function stage2() {
+  let s;
+  const STEPS = [rules, captcha, fee, oaths, stamps];
+  const NAMES = ['Regulamin', 'Weryfikacja człowieczeństwa', 'Opłata manipulacyjna', 'Oświadczenia', 'Stanowisko Komisji'];
+  function step(i) {
+    if (s) s.end();
+    s = scope(); state.onWeak = null;
+    area.innerHTML = `<div class="panel"><div class="head"><span>Formularz M-24/12, część ${i + 1} z 5: ${NAMES[i]}</span><span class="stamp">PILNE OD 1987</span></div></div>`;
+    STEPS[i](area.firstChild, () => {
+      progress(); sfx.ok();
+      if (i < 4) return step(i + 1);
+      finish(s, 2, '<h2>Formularz przyjęty</h2><p>Rodzice zgodni, pierogi policzone. Wniosek przekazano do działu dostaw. Kierowcą został Mateusz, bo akurat siedział najbliżej.</p>');
+    });
+  }
+
+  function rules(p, next) {
+    p.insertAdjacentHTML('beforeend', `<div class="rules scroll" tabindex="0"><ol>${RULES.map(r => `<li>${r}</li>`).join('')}</ol>
+      <label><input type="checkbox" id="agree"> Oświadczamy, że przeczytaliśmy całość i niczego nie żałujemy.</label></div>`);
+    say('Prosimy uważnie przeczytać regulamin. Do końca. Na samym dole coś na was czeka.');
+    const agree = $('#agree');
+    let ticks = 0;
+    s.on(agree, 'change', () => {
+      if (!agree.checked) return;
+      sfx.tick(); agree.disabled = true;
+      s.after(500, () => {
+        if (ticks++ || state.weak) return accept(p, next);
+        agree.checked = agree.disabled = false;
+        fail('Ptaszek odleciał. To się zdarza. Proszę zaznaczyć jeszcze raz.');
+      });
+    });
+  }
+
+  // Five phases, each with its own way of not letting them press "Akceptuję".
+  function accept(p, next) {
+    const OK = 'Akceptuję', title = p.querySelector('.head span');
+    p.querySelector('.rules').outerHTML = '<div class="game arena"></div>';
+    const a = p.querySelector('.arena');
+    let tick = null, miss = '';
+    s.on(a, 'touchstart', noDefault, { passive: false });
+    s.on(a, 'pointerdown', e => { if (e.target === a && miss && !s.frozen) fail(miss); });
+    s.loop(dt => { if (tick) tick(dt); });
+    const button = (text = OK) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = text; a.append(b); return b; };
+    // Bounces a button around, right of x0.
+    function runner(b, x0 = 0) {
+      let x = x0 + Math.random() * 200, y = 0, dir = 1, turn = 0;
+      return (dt, speed) => {
+        const x1 = Math.max(x0, a.clientWidth - b.offsetWidth), y1 = Math.max(0, a.clientHeight - b.offsetHeight);
+        if ((turn -= dt) <= 0) { dir = Math.random() * 6.283; turn = 0.4 + Math.random() * 0.6; }
+        x += Math.cos(dir) * speed * dt; y += Math.sin(dir) * speed * dt;
+        if (x < x0 || x > x1) dir = Math.PI - dir;
+        if (y < 0 || y > y1) dir = -dir;
+        x = clamp(x, x0, x1); y = clamp(y, 0, y1);
+        b.style.transform = `translate(${x}px,${y}px)`;
+      };
+    }
+    const PHASES = [
+      function escape(done) {
+        say('Wystarczy nacisnąć „Akceptuję”. Trzy razy, w trzech egzemplarzach.');
+        miss = 'Pudło. Przycisk ma dziś lepszą kondycję niż my wszyscy.';
+        const b = button(), run = runner(b); let n = 0;
+        tick = dt => run(dt, (210 + n * 80) * (state.weak ? 0.35 : 1));
+        tap(s, b, () => { progress(); sfx.ok(); if (++n === 3) return done(); say(`Egzemplarz ${n} z 3 podpisany. Przycisk przyspiesza!`); });
+      },
+      function twins(done) {
+        say('Przycisk wezwał kuzynów. Tylko jeden to dokładnie „Akceptuję”. Czytajcie uważnie!');
+        miss = '';
+        a.innerHTML = '<div class="twins"></div>';
+        const box = a.firstChild; let n = 0, t = 0;
+        for (const label of [OK, 'Akceptuje', 'Akcentuję', 'Akcepuję', 'Akceptujęę', 'Nie akceptuję', 'Akceptójemy', 'Anektuję']) {
+          const b = button(label); box.append(b);
+          tap(s, b, () => {
+            if (label !== OK) { mix(); return fail(`„${label}”? Komisja prosi o okulary Czesława.`); }
+            progress(); sfx.ok(); if (++n === 3) return done();
+            mix(); say(`Tak, to ten! Jeszcze ${3 - n}. Kuzyni zamieniają się miejscami.`);
+          });
+        }
+        const mix = () => { t = 0; shuffle([...box.children]).forEach(b => box.append(b)); };
+        mix();
+        tick = dt => { if ((t += dt) > (state.weak ? 8 : 3)) mix(); };
+      },
+      function guard(done) {
+        say('Jedno z was trzyma regulamin, żeby nie zwiał. Drugie w tym czasie łapie przycisk, 3 razy.');
+        miss = 'Pudło! Trzymajcie i łapcie, w tej kolejności.';
+        a.innerHTML = '<button class="zone">✋ Trzymaj regulamin</button>';
+        const hold = holdZone(s, a.firstChild, 'L'), b = button(), run = runner(b, 120); let n = 0;
+        tick = dt => run(dt, (hold.on ? 250 : 520) * (state.weak ? 0.4 : 1));
+        tap(s, b, () => {
+          if (!hold.on) return fail('Nieważne! Nikt nie trzyma regulaminu, a on tylko na to czeka.');
+          progress(); sfx.ok(); if (++n === 3) return done(); say(`${n} z 3. Nie puszczać regulaminu!`);
+        });
+      },
+      function papers(done) {
+        say('Ktoś przysypał przycisk załącznikami. Odkopcie go, stukając w kartki!');
+        miss = '';
+        const b = button(), x = 20 + Math.random() * Math.max(0, a.clientWidth - 160), y = Math.random() * Math.max(0, a.clientHeight - 50);
+        b.style.transform = `translate(${x}px,${y}px)`;
+        let gone = 0, nr = 0;
+        const NAMES = ['PIT Mikołaja', 'Zgoda reniferów', 'Paragon za karpia', 'Mapa komina', 'Upoważnienie dla elfa', 'Przepis na sernik Ani', 'Mandat za sanie'];
+        const drop = near => {
+          const c = document.createElement('div'); c.className = 'paper'; c.innerHTML = `📄 Załącznik ${++nr}<br><b>${pick(NAMES)}</b>`;
+          const px = near ? x - 4 + Math.random() * 16 - 8 : Math.random() * (a.clientWidth - 118), py = near ? y - 15 + Math.random() * 10 - 5 : Math.random() * (a.clientHeight - 74);
+          c.style.transform = `translate(${clamp(px, 0, a.clientWidth - 118)}px,${clamp(py, 0, a.clientHeight - 74)}px) rotate(${Math.random() * 14 - 7}deg)`;
+          a.append(c);
+          s.on(c, 'pointerdown', () => {
+            c.remove(); gone++; progress(); beep(500 + gone * 15, 0.05);
+            if (state.weak) for (const more of [...a.querySelectorAll('.paper')].slice(0, 2)) more.remove();
+            if (gone === 12 && !state.weak) { gust(); say('PRZECIĄG! Ania otworzyła okno i część kartek wróciła.'); }
+          });
+        };
+        function gust() {
+          const w = document.createElement('div'); w.className = 'gust'; w.setAttribute('aria-hidden', 'true');
+          w.innerHTML = '<div class="win">🌙<i></i><i></i></div><p>Ania: „Ale tu duszno!”</p>' + Array.from({ length: 14 }, (_, i) =>
+            `<span style="top:${i * 7}%;animation-delay:${0.3 + (i * 0.37) % 0.9}s">${['💨', '❄️', '🍃'][i % 3]}</span>`).join('');
+          a.append(w); p.classList.add('windy'); sfx.breath(300, 2500, 2.6); sfx.bad();
+          s.after(1300, () => p.classList.remove('windy')); s.after(3200, () => w.remove());
+          for (let i = 0; i < 9; i++) s.after(600 + i * 130, () => {
+            if (!b.isConnected) return; // they were quicker than the wind
+            drop(i % 2); const c = a.lastChild; c.classList.add('fly');
+          });
+        }
+        for (let i = 0; i < 22; i++) drop(i % 3 === 0);
+        tap(s, b, () => { sfx.ok(); done(); });
+      },
+      function blink(done) {
+        say('Ostatnia faza! Naciskajcie tylko wtedy, gdy na przycisku jest „Akceptuję”. Trzy razy.');
+        miss = '';
+        const b = button('Chwileczkę...'); b.classList.add('blink');
+        let n = 0, t = 1.5, good = false;
+        const flip = () => { good = !good; b.textContent = good ? OK : pick(['Nie akceptuję', 'Akcentuję', 'Aklimatyzuję', 'Kwestionuję', 'Odkładam na jutro']); t = good ? (state.weak ? 2 : 0.85) : 0.5 + Math.random() * 1.1; };
+        tick = dt => { if ((t -= dt) <= 0) flip(); };
+        tap(s, b, () => {
+          if (!good) { n = Math.max(0, n - 1); return fail(`„${b.textContent}”? Za szybko! Podpisy: ${n} z 3.`); }
+          progress(); sfx.ok(); if (++n === 3) return done();
+          flip(); say(`Podpis ${n} z 3 złożony.`);
+        });
+      },
+    ];
+    const phase = i => {
+      if (i === PHASES.length) return next();
+      tick = null; a.innerHTML = '';
+      title.textContent = `Formularz M-24/12, część 1 z 5: Podpis, faza ${i + 1} z ${PHASES.length}`;
+      PHASES[i](() => { tick = null; phase(i + 1); });
+    };
+    phase(0);
+  }
+
+  function captcha(p, next) {
+    let round = 0, tiles = [], kept = 0, then = null; // then: what happens once every finger is up
+    const held = new Map(); // pointerId -> tile index
+    p.insertAdjacentHTML('beforeend', '<div class="cap"><div class="grid"></div><div class="side"><div class="q">Trzymajcie palce na WSZYSTKICH pierogach naraz</div><div class="prog"><b></b><span></span></div></div></div>');
+    const grid = p.querySelector('.grid'), bar = p.querySelector('.prog b'), num = p.querySelector('.prog span');
+    s.on(grid, 'touchstart', noDefault, { passive: false });
+    function deal() {
+      then = null; kept = 0;
+      const real = state.weak ? 3 : 3 + round; // never above 5: iPhones track 5 touches
+      const other = shuffle(Object.keys(FOOD)).slice(0, 9 - real);
+      tiles = shuffle([...Array(real).fill('P'), ...other]);
+      grid.innerHTML = tiles.map((k, i) => `<button data-i="${i}" aria-pressed="false" class="${state.weak && k === 'P' ? 'hint' : ''}" aria-label="${k === 'P' ? 'pieróg' : FOOD[k]}">${FOOD[k] ? k : '🥟'}</button>`).join('');
+      touched();
+    }
+    const touched = () => {
+      const on = [...held.values()];
+      [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', on.includes(i)));
+      num.textContent = `Plansza ${Math.min(3, round + 1)}/3, trzymane ${tiles.filter((k, i) => k === 'P' && on.includes(i)).length}/${tiles.filter(k => k === 'P').length}`;
+      if (then && !held.size) then();
+    };
+    const whenLifted = fn => {
+      then = fn;
+      for (const id of [...held.keys()]) if (typeof id === 'string') held.delete(id);
+      touched();
+    };
+    state.onWeak = () => {
+      if (!state.weak) return grid.querySelectorAll('.hint').forEach(b => b.classList.remove('hint'));
+      if (!then) whenLifted(deal);
+    };
+    s.on(grid, 'pointerdown', e => {
+      if (e.isPrimary && e.pointerType === 'touch') held.clear(); // first finger down, so anything still listed is a ghost
+      const b = e.target.closest('button'); if (!b) return;
+      const i = +b.dataset.i, mouse = DEV && e.pointerType === 'mouse', id = mouse ? 'm' + i : e.pointerId;
+      if (mouse && held.delete(id)) return touched();
+      held.set(id, i); touched();
+      if (then) return;
+      sfx.tick();
+      if (tiles[i] === 'P') return;
+      fail(pick(['Źle. Ania pyta, kto was uczył gotować.', 'Źle. Robot by sobie poradził.', 'Źle. Czesław policzył inaczej, a on się na pierogach zna.']) + ' Palce w górę, rozdajemy od nowa.');
+      whenLifted(deal);
+    });
+    for (const ev of ['pointerup', 'pointercancel']) s.on(window, ev, e => { if (held.delete(e.pointerId)) touched(); });
+    s.onRelease(() => { held.clear(); touched(); });
+    s.loop(dt => {
+      if (then) return;
+      const on = [...held.values()];
+      kept = tiles.every((k, i) => k !== 'P' || on.includes(i)) ? kept + dt : 0;
+      bar.style.width = Math.min(100, kept / CFG.captchaHold * 100) + '%';
+      if (kept < CFG.captchaHold) return;
+      progress(); sfx.ok(); round++;
+      if (round === 3) { say('Człowieczeństwo potwierdzone. Można puścić pierogi.'); return whenLifted(next); }
+      say(round === 1 ? 'Dobrze, palce w górę! Komisja dokłada jednego pieroga.' : 'Świetnie, palce w górę! Ostatnia plansza. Bez rąk obojga się nie uda.');
+      whenLifted(deal);
+    });
+    say('Udowodnijcie, że jesteście ludźmi. Dotknijcie pierogów i NIE puszczajcie, każde z was swoimi palcami.');
+    deal();
+  }
+
+  function fee(p, next) {
+    const F = CFG.fee;
+    p.insertAdjacentHTML('beforeend', `<div class="fill"><div>Ustaw dokładnie <b>${zl(F.target)} zł</b> <small>(wpłaty nikt nie pobierze, liczy się gest)</small></div><div id="val"></div>
+      <div id="track" role="slider" tabindex="0" aria-label="Kwota opłaty" aria-valuemin="0" aria-valuemax="100"><div id="knob">🎅</div></div>
+      <div><button class="btn" id="ok">Zatwierdź</button></div></div>`);
+    say('Suwak jest po przeglądzie. Przegląd wypadł źle.');
+    const track = $('#track');
+    let v = 88, vel = 0, drag = null, dir = -1, turn = 2, tries = 0;
+    s.on(track, 'touchstart', noDefault, { passive: false });
+    s.on(track, 'pointerdown', e => { if (!drag) { drag = { id: e.pointerId, x: e.clientX, t: performance.now() }; vel = 0; } });
+    s.on(window, 'pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const now = performance.now(), dv = (e.clientX - drag.x) / track.clientWidth * 100 * (state.weak ? 0.5 : 1);
+      v = clamp(v + dv, 0, 100);
+      vel = clamp(dv / Math.max(8, now - drag.t) * 1000, -120, 120);
+      drag.x = e.clientX; drag.t = now;
+    });
+    const drop = () => { if (drag && performance.now() - drag.t > 90) vel = 0; drag = null; };
+    for (const ev of ['pointerup', 'pointercancel']) s.on(window, ev, e => { if (drag && e.pointerId === drag.id) drop(); });
+    s.onRelease(drop);
+    s.on(track, 'keydown', e => {
+      const d = { ArrowLeft: -0.1, ArrowRight: 0.1, PageDown: -5, PageUp: 5 }[e.key];
+      if (d) { e.preventDefault(); v = clamp(v + d, 0, 100); }
+    });
+    s.loop(dt => {
+      if (!drag && !state.weak) {
+        if ((turn -= dt) <= 0) { dir = -dir; turn = 1.5 + Math.random() * 2; }
+        v = clamp(v + (vel + dir * F.drift) * dt, 0, 100); vel *= Math.exp(-3 * dt);
+      }
+      $('#val').textContent = zl(v) + ' zł'; $('#knob').style.left = v + '%';
+      track.setAttribute('aria-valuenow', v.toFixed(2));
+    });
+    tap(s, $('#ok'), () => {
+      if (sliderOk(v, F.target, F.tol)) return next();
+      tries++;
+      fail(tries > 2 ? 'Podpowiedź Komisji: jedna osoba trzyma Mikołaja w miejscu, a druga w tym czasie zatwierdza.'
+        : v < F.target ? `${zl(v)} zł? Za mało. Skąpstwo odnotowano.` : `${zl(v)} zł? Za dużo. Urząd nie wydaje reszty.`);
+    });
+  }
+
+  function oaths(p, next) {
+    const QS = [
+      ['Kto w tym związku ma zawsze rację?', { Sabina: 'Sabina zaznaczyła Sabinę. Odpowiedź przewidywalna, odrzucona.', Mateusz: 'Mateusz, odważnie. Komisja pyta, gdzie dziś śpisz.', Komisja: null }],
+      ['Kto jest starszy i mądrzejszy?', { Sabina: 'Błąd systemu. Sławek jest starszy o 2 lata. Mądrzejszy: z urzędu.', Patrycja: 'Patrycja jest w wieku Sabiny. Mądrzejsza: możliwe. Starsza: Komisja nie znalazła dowodów.', Sławek: null }],
+    ];
+    let q = 0;
+    p.insertAdjacentHTML('beforeend', '<div class="fill"></div>');
+    const box = p.querySelector('.fill');
+    function ask() {
+      box.innerHTML = `<div class="q">${QS[q][0]}</div><div class="row">${Object.keys(QS[q][1]).map(a => `<button class="btn">${a}</button>`).join('')}</div>`;
+      for (const b of box.querySelectorAll('button')) tap(s, b, () => {
+        const joke = QS[q][1][b.textContent];
+        if (joke && !state.weak) return fail(joke);
+        if (++q === QS.length) return next();
+        progress(); sfx.ok(); say('Prawidłowo. Komisja jest wzruszona swoją nieomylnością.'); ask();
+      });
+    }
+    say('Odpowiadajcie szczerze. Prawidłowe odpowiedzi ustalono wcześniej.');
+    ask();
+  }
+
+  function stamps(p, next) {
+    p.insertAdjacentHTML('beforeend', '<div>Telefon przejmuje Komisja: <b>Czesław i Ania wciskają swoje pieczątki w tej samej chwili.</b></div><div class="stamps"><button>Czesław</button><button>Ania</button></div>');
+    say('Rodzice muszą być zgodni. Powodzenia.');
+    const btns = [...p.querySelectorAll('button')], at = [null, null];
+    btns.forEach((b, i) => tap(s, b, () => {
+      const now = performance.now(), win = state.weak ? CFG.stampWindowWeak : CFG.stampWindow;
+      at[i] = now; b.classList.add('on'); sfx.tick();
+      if (stampsAgree(at[0], at[1], win)) return next();
+      s.after(win + 60, () => {
+        if (at[i] !== now) return;
+        at[i] = null; b.classList.remove('on');
+        fail(i ? 'Ania podstemplowała sama. Czesław szuka okularów.' : 'Czesław podstemplował sam. Ania miała inne zdanie.');
+      });
+    }));
+  }
+
+  step(0);
+  return () => s.end();
+}
+
+// ---------- Stage 3 ----------
+const BAD = {
+  bill: ['🧾', 'Rachunek. Minus jeden, jak to w grudniu.'],
+  zus: ['✉️', 'List z ZUS-u. Tego nikt nie zamawiał.'],
+  sock: ['🧦', 'Skarpety! Tak wyglądałby prezent rzeczowy.'],
+};
+const TWISTS = [
+  ['swap', '🔀 ZA CHWILĘ: lewo to prawo, prawo to lewo!'],
+  ['glare', '🔦 ZA CHWILĘ: kierowca z naprzeciwka na długich!'],
+  ['turbo', '🚀 ZA CHWILĘ: TURBO! Wszystko przyspiesza!'],
+  ['snow', '🌨️ ZA CHWILĘ: śnieżyca i ślizgawica! Drogowcy zaskoczeni.'],
+  ['nobrakes', '🛑 ZA CHWILĘ: BRAK HAMULCÓW! Auto samo nie stanie!'],
+  ['check', '👮 ZA CHWILĘ: kontrola drogowa! Ręce precz od ekranu!'],
+];
+function stage3() {
+  const s = scope(), V = CFG.van, sv = state.saved;
+  area.innerHTML = '<canvas class="game" aria-label="Gra: łapanie banknotów furgonetką"></canvas>';
+  const c = area.firstChild, ctx = c.getContext('2d'), text = textOn(ctx);
+  let W = 0, H = 0, van = 0.5, vel = 0, face = 1;
+  let score = 0, best = 0, items = [], spawnT = 0.5, twist = null, ti = 0, rest = V.firstTwist, skid = 0, cartT = 0, cartMiss = 0, over = false;
+  const press = new Map(), keys = new Set(); // pointerId -> side
+  s.on(c, 'touchstart', noDefault, { passive: false });
+  // On document, so thumbs resting in the notch margin count too.
+  s.on(document, 'pointerdown', e => {
+    if (e.target.closest('#hud,.card-wrap,.block')) return;
+    press.set(e.pointerId, e.clientX < innerWidth / 2 ? 'L' : 'R');
+  });
+  for (const ev of ['pointerup', 'pointercancel']) s.on(window, ev, e => press.delete(e.pointerId));
+  s.onRelease(() => { press.clear(); keys.clear(); });
+  devKeys(s, (k, down) => down ? keys.add(k) : keys.delete(k));
+  const held = side => keys.has(side) || [...press.values()].includes(side);
+  const LEGEND = 'Lewa połowa ekranu: w lewo. Prawa: w prawo. Obie naraz: hamulec. Łapcie 💵, omijajcie 🧾 ✉️ 🧦.';
+  card(s, `<h2>Dostawa specjalna</h2><p>Furgonetka Mateusza rusza w trasę. <b>Sabina</b> trzyma palec na lewej połowie i skręca w lewo, <b>Mateusz</b> na prawej i skręca w prawo. Obie strony naraz to hamulec.</p><p>Łapcie 💵. Omijajcie rachunki 🧾, listy z ZUS-u ✉️ i skarpety 🧦. Cel: ${V.goal} punktów.</p>`, 'Ruszamy', () => say(LEGEND));
+
+  function gain(n) {
+    score = clamp(score + n, 0, V.goal);
+    if (score > best) { best = score; progress(); }
+  }
+  function caught(it) {
+    if (it.kind === 'cart') {
+      sv.bonus = 'caught'; save(); progress(); sfx.fanfare(); press.clear();
+      return card(s, `${CART}<h2>ZNAJDŹKA!</h2>${CART_TEXT}`, 'Jedziemy dalej', () => say(LEGEND));
+    }
+    if (it.kind === 'cash') { gain(state.weak ? 2 : 1); return beep(700 + score * 12, 0.06); }
+    if (score < V.goal && !state.weak) gain(-1);
+    fail(BAD[it.kind][1]);
+  }
+
+  const turbo = () => twist && twist.kind === 'turbo' && twist.warn <= 0;
+  // Positions are fractions of the canvas, so a resize re-clamps everything by itself.
+  s.loop(dt => {
+    if (fit(c, ctx, W, H)) { W = c.clientWidth; H = c.clientHeight; }
+    const checking = twist && twist.kind === 'check' && twist.warn <= 0;
+    runTwist(dt);
+    if (!checking) world(dt * (!turbo() ? 1 : state.weak ? V.turboSpeedWeak : V.turboSpeed));
+    draw();
+    if (!s.frozen && !over && score >= V.goal && sv.bonus) {
+      over = true;
+      finish(s, 3, '<h2>Dostawa zakończona</h2><p>Mateusz przywiózł komplet, jak zawsze. Sabina twierdzi, że to ona prowadziła. Po drodze banknoty rozsypały się po magazynie. Trzeba wezwać specjalistę od zbierania.</p>');
+    }
+  });
+
+  function runTwist(dt) {
+    if (!twist) {
+      if ((rest -= dt) <= 0) {
+        const [kind, text] = TWISTS[ti++ % TWISTS.length];
+        twist = { kind, warn: V.warn, left: V[kind] * (state.weak && kind !== 'turbo' ? 0.5 : 1), total: 0, fined: false };
+        say(text); beep(300, 0.3); beep(300, 0.3, 'square', 0.4);
+      }
+      return;
+    }
+    if (twist.warn > 0) {
+      if ((twist.warn -= dt) <= 0) say({ swap: 'Kierownica zamontowana odwrotnie!', snow: 'Lód na drodze! Auto ślizga się przy zawracaniu.', check: 'KONTROLA DROGOWA. Nikt nie dotyka ekranu!', turbo: 'TURBO! Mateusz ma dziś 40 dostaw!', nobrakes: 'BRAK HAMULCÓW! Można tylko skręcać!', glare: 'Zgaś te długie, człowieku! Nic nie widać!' }[twist.kind]);
+      return;
+    }
+    if (twist.kind !== 'check') twist.left -= dt;
+    else if (!press.size && !keys.size) twist.left -= dt;
+    else if (!twist.fined && (twist.total > 0.6)) { // grace period to lift fingers
+      twist.fined = true; if (!state.weak && score < V.goal) gain(-2);
+      fail('Mandat, minus 2 punkty! Ręce precz, mówił pan władza.');
+    }
+    twist.total += dt;
+    if (twist.left <= 0 || twist.total > 12) {
+      say(twist.kind === 'check' ? 'Proszę jechać. Wesołych Świąt.' : 'Sytuacja na drodze wróciła do normy. ' + (sv.bonus ? '' : 'Wypatrujcie przesyłki specjalnej.'));
+      if (twist.total > 12) press.clear(); // a finger the browser lost track of
+      twist = null; rest = V.twistRest;
+    }
+  }
+
+  function world(dt) {
+    const lvl = Math.min(1, best / V.goal), mix = r => r[0] + (r[1] - r[0]) * lvl, slow = state.weak ? 1.5 : 1;
+    let L = held('L'), R = held('R');
+    if (twist && twist.kind === 'swap' && twist.warn <= 0) [L, R] = [R, L];
+    const loose = twist && twist.kind === 'nobrakes' && twist.warn <= 0;
+    const want = L !== R ? (L ? -1 : 1) / V.cross : loose ? face / V.cross : 0;
+    const ice = twist && twist.kind === 'snow' && twist.warn <= 0;
+    vel += (want - vel) * Math.min(1, dt * (ice ? (state.weak ? 4 : V.iceGrip) : L && R ? 20 : 9));
+    skid = ice ? clamp((want - vel) * V.cross, -1, 1) * 0.3 : 0;
+    const m = Math.min(0.5, 34 / W);
+    van = clamp(van + vel * dt, m, 1 - m);
+    if ((van === m && vel < 0) || (van === 1 - m && vel > 0)) vel = 0; // do not stay glued to the edge on ice
+    if (want) face = Math.sign(want);
+    if (loose && L === R && (van === m || van === 1 - m)) { face = van === m ? 1 : -1; vel = face / V.cross; beep(120, 0.06); } // bounces off the edge
+
+    if ((spawnT -= dt) <= 0) {
+      spawnT = mix(V.every);
+      items.push({ kind: Math.random() < 0.62 ? 'cash' : pick(Object.keys(BAD)), x: m + Math.random() * (1 - 2 * m), y: -0.1, dur: mix(V.fall) * slow });
+    }
+    if (!sv.bonus && best >= V.bonusFrom && !items.some(i => i.kind === 'cart') && (cartT -= dt) <= 0) {
+      items.push({ kind: 'cart', x: 0.15 + Math.random() * 0.7, y: -0.15, dur: 3.2 * slow });
+      say(score >= V.goal ? 'Punkty są, ale bez wózeczka nie zamkniemy dostawy. Łapcie wózeczek!' : 'Uwaga, nadjeżdża przesyłka specjalna na wózeczku!');
+    }
+    const top = H - 58, reach = state.weak ? 60 : 42;
+    items = items.filter(it => {
+      it.y += dt / it.dur;
+      // After two misses the cart starts drifting towards the van.
+      if (it.kind === 'cart' && cartMiss > 1) it.x += clamp(van - it.x, -1, 1) * Math.min(1, dt * cartMiss * 0.6);
+      const y = it.y * H;
+      if (!s.frozen && y > top && y < H - 8 && Math.abs(it.x - van) * W < reach + (it.kind === 'cart' ? 16 : 0)) { caught(it); return false; }
+      if (y < H + 30) return true;
+      if (it.kind === 'cart') { cartMiss++; cartT = score >= V.goal ? 3 : V.cartEvery; say('Wózeczek pojechał dalej. Wróci, on zawsze wraca.'); }
+      return false;
+    });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#50595f'; ctx.fillRect(0, H - 22, W, 22);
+    ctx.fillStyle = '#fff'; for (let x = 10; x < W; x += 60) ctx.fillRect(x, H - 12, 28, 3);
+    if (turbo()) {
+      ctx.fillStyle = '#ffffffb0';
+      for (let i = 0; i < 26; i++) ctx.fillRect((i * 89.7) % W, (i * 61.3 + twist.total * (900 + i % 4 * 200)) % (H + 90) - 90, 3, 50 + i % 3 * 20);
+    }
+    text('◀ Sabina', 8, 16, 14, '#14532d88', 'left'); text('Mateusz ▶', W - 8, 16, 14, '#14532d88', 'right');
+    const glare = twist && twist.kind === 'glare' && twist.warn <= 0;
+    if (glare) { // two headlights that come closer
+      const size = 0.35 + 0.65 * Math.min(1, twist.total / 1.5);
+      ctx.fillStyle = 'rgba(255,253,225,.75)'; ctx.fillRect(0, 0, W, H);
+      for (const x of [W / 2 - 90 * size, W / 2 + 90 * size]) {
+        const l = ctx.createRadialGradient(x, H * 0.55, 0, x, H * 0.55, W * 0.4 * size);
+        l.addColorStop(0, '#fff'); l.addColorStop(0.12, '#fffde0'); l.addColorStop(0.35, 'rgba(255,236,130,.7)'); l.addColorStop(1, 'rgba(255,236,130,0)');
+        ctx.fillStyle = l; ctx.fillRect(0, 0, W, H);
+      }
+    }
+    ctx.globalAlpha = glare ? (state.weak ? 0.5 : 0.2) : 1;
+    for (const it of items) {
+      const x = it.x * W, y = it.y * H;
+      if (it.kind === 'cart') {
+        ctx.fillStyle = '#ffe08299'; ctx.beginPath(); ctx.arc(x, y - 4, 38, 0, 7); ctx.fill();
+        ['#c49a6c', '#a87b4f', '#d8b48a'].forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(x - 26, y - 12 + i * 6, 52, 5); });
+        ctx.fillStyle = '#37474f'; ctx.fillRect(x - 28, y + 6, 56, 4); ctx.fillRect(x + 26, y - 26, 4, 34);
+        ctx.beginPath(); ctx.arc(x - 18, y + 15, 6, 0, 7); ctx.arc(x + 18, y + 15, 6, 0, 7); ctx.fill();
+        text('PANELE', x - 2, y - 20, 11);
+      } else {
+        text(it.kind === 'cash' ? '💵' : BAD[it.kind][0], x, y, 32, '#000');
+        if (it.kind === 'zus') text('ZUS', x, y + 2, 12, '#b3132b');
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(van * W, H - 34); ctx.rotate(skid); ctx.scale(-face, 1); text('🚚', 0, 0, 48, '#000'); ctx.restore();
+    if (twist && twist.warn <= 0 && twist.kind === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#9db4c9';
+      for (let i = 0; i < 90; i++) {
+        const x = (i * 97.3 + twist.total * 60 * (1 + i % 3)) % W, y = (i * 53.7 + twist.total * 130 * (1 + i % 4 / 2)) % H;
+        ctx.beginPath(); ctx.arc(x, y, 5 + i % 9, 0, 7); ctx.fill(); ctx.stroke();
+      }
+    }
+    if (twist) {
+      const t = twist.warn > 0 ? TWISTS.find(x => x[0] === twist.kind)[1] : twist.kind === 'check' ? `🚫✋ RĘCE PRECZ! ${Math.ceil(Math.max(0, twist.left))}` : '';
+      if (t) { ctx.fillStyle = '#b3132b'; ctx.fillRect(0, H / 2 - 22, W, 44); text(t, W / 2, H / 2, Math.min(22, W / 28), '#fff'); }
+    }
+    text(`💰 ${score}/${V.goal}`, W / 2, 16, 20);
+  }
+  return s.end;
+}
+
+// ---------- Stage 4 ----------
+const DIRS = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+const FEAST = {
+  '🐟': ['Karpik! Bez ości!', 'Karp w galarecie? Biorę!'], '🥟': ['Pierożek! I jeszcze jeden!', 'Z kapustą i grzybami!'],
+  '🍲': ['Barszczyk, siorb!', 'A gdzie uszka?'], '🥗': ['Sałatka jarzynowa!', 'Kto dał tyle majonezu?'],
+  '🍰': ['Serniczek Ani!', 'Na deser jest osobny żołądek!'], '🍪': ['Pierniczek, chrup!', 'To już dwunasty!'],
+  '🍊': ['Mandarynka, bo zdrowo!', 'Witaminki!'], '🍗': ['Czesław, dokładkę!', 'Kto by to liczył!'],
+  '🍷': ['Kompot z suszu, ble!', 'Na trawienie!'],
+};
+function stage4() {
+  const s = scope(), Z = CFG.snake;
+  const btn = (d, icon, label, who) => `<button class="btn" data-d="${d}" aria-label="${label}">${icon}&#xFE0E;<small>${who}</small></button>`;
+  area.innerHTML = `<div class="snake"><div class="pad">${btn('up', '▲', 'W górę', 'Sabina')}${btn('down', '▼', 'W dół', 'Sabina')}</div>
+    <div class="board"><canvas class="game" aria-label="Gra: wąż zjada banknoty"></canvas></div>
+    <div class="pad two">${btn('left', '◀', 'W lewo', 'Mateusz')}${btn('right', '▶', 'W prawo', 'Mateusz')}</div></div>`;
+  const c = $('canvas'), ctx = c.getContext('2d'), text = textOn(ctx);
+  const BAR = 28; // strip under the board for warnings, so they never hide the money
+  let W = 0, H = 0, cell = 0, cols = 0, rows = 0;
+  let body = [], dir = DIRS.right, queue = [], grow = 0, acc = 0, wait = 0;
+  let score = 0, best = 0, cash = null, bill = null, sack = null, billT = 0, sackT = 0, warned = false, mode = '', modeT = Z.modeFirst, kind = 'dark', back = false, tick = 0, food = null, fatN = 0, bubble = '', bubbleT = 0, safe = 0; // mode: '' | 'warn' | 'on'; back: the tail leads
+  const LEGEND = 'Sabina: ▲ ▼. Mateusz: ◀\uFE0E ▶\uFE0E. Zjadajcie 💵, przez ściany wolno przechodzić.';
+  s.on(area.firstChild, 'touchstart', noDefault, { passive: false });
+  function turn(d) {
+    const last = queue[queue.length - 1] || dir;
+    if (queue.length > 1 || (d.x !== 0) === (last.x !== 0)) return; // same axis: already going there, or a reverse
+    queue.push(d); sfx.tick();
+  }
+  for (const b of area.querySelectorAll('.pad button')) tap(s, b, () => turn(DIRS[b.dataset.d]));
+  if (DEV) s.on(window, 'keydown', e => { const d = DIRS[e.key.replace('Arrow', '').toLowerCase()]; if (d) { e.preventDefault(); turn(d); } });
+  state.onWeak = () => { bill = null; };
+  card(s, `<h2>Wąż Pieniężny</h2><p>Banknoty pozbiera wąż służbowy. <b>Sabina</b> kieruje w górę i w dół, <b>Mateusz</b> w lewo i w prawo. Musicie więc uzgodnić kierunek, pierwszy taki przypadek w historii związku.</p>
+    <p>Cel: ${Z.goal} 💵. Przez ściany wolno (ale nie w TURBO!), we własny ogon nie wolno.</p>`, 'Wypuścić węża', () => say(LEGEND));
+
+  function free() {
+    const taken = [...body, cash, bill, sack].filter(Boolean);
+    for (let i = 1; i <= 3; i++) taken.push({ x: (body[0].x + dir.x * i + cols) % cols, y: (body[0].y + dir.y * i + rows) % rows });
+    return pick(freeCells(cols, rows, taken)) || null;
+  }
+  function reset() {
+    const x = Math.floor(cols / 2), y = Math.floor(rows / 2);
+    body = [0, 1, 2, 3].map(i => ({ x: x - i, y }));
+    dir = DIRS.right; queue = []; grow = acc = 0; wait = 1.5; mode = ''; modeT = Z.modeFirst; back = false;
+    cash = bill = sack = null; billT = 0; sackT = 4;
+    cash = free();
+  }
+  // The fat snake is a break: three cells wide, three times slower, points and length stay as they are.
+  function feast(on) {
+    if (on === !!food) return;
+    document.body.classList.toggle('feast', on); bubble = '';
+    food = on ? new Map() : null;
+    if (!on) { cash = free(); safe = 2; return; }
+    fatN++; cash = bill = sack = null; queue = [];
+    const icons = Object.keys(FEAST);
+    for (let y = 0; y < rows; y++) for (let x = y % 2; x < cols; x += 2) food.set(y * cols + x, pick(icons));
+    for (const c of body) munch(c);
+  }
+  function munch(c) { // clears the 3x3 square around a cell, returns the last dish
+    let last = '';
+    for (let y = c.y - 1; y <= c.y + 1; y++) for (let x = c.x - 1; x <= c.x + 1; x++) {
+      const k = y * cols + x;
+      if (x >= 0 && x < cols && food.has(k)) { last = food.get(k); food.delete(k); }
+    }
+    return last;
+  }
+  const dark = () => mode === 'on' && kind === 'dark';
+  function turnBack(on) {
+    if (on === back) return;
+    back = on; queue = []; ({ body, dir } = turnAround(body, cols, rows));
+  }
+  function eat(n) {
+    score = Math.min(Z.goal, score + n); grow += n; beep(600 + score * 25, 0.07);
+    if (score > best) { best = score; progress(); }
+    if (score >= Z.goal) finish(s, 4, '<h2>Wąż najedzony</h2><p>Banknoty policzone, wąż poszedł spać pod choinkę. Komisja odnotowała, że przez chwilę byliście zgodni. Pozostało wydrukować czek. Co może pójść źle?</p>');
+  }
+  function move() {
+    if (queue.length) dir = queue.shift();
+    if (food) {
+      ({ body } = snakeStep(body, dir, cols, rows, false));
+      const dish = munch(body[0]);
+      if (dish) { beep(180, 0.07, 'sawtooth'); beep(130, 0.08, 'sawtooth', 0.08); if (bubbleT <= 0) { bubble = pick(FEAST[dish]); bubbleT = 1.1; } }
+      return;
+    }
+    const next = snakeStep(body, dir, cols, rows, grow > 0);
+    if (next.bit && !state.weak && safe <= 0) {
+      score = Math.max(0, score - 3); reset();
+      return fail('Wąż ugryzł się w portfel. Minus 3 banknoty, zaczyna od środka.');
+    }
+    const wrapped = Math.abs(next.body[0].x - body[0].x) > 1 || Math.abs(next.body[0].y - body[0].y) > 1;
+    if (wrapped && mode === 'on' && kind === 'turbo') {
+      score = Math.max(0, score - 3); reset();
+      return fail('ŁUP! W turbo ściany są twarde. Minus 3 banknoty.');
+    }
+    body = next.body; if (grow > 0) grow--;
+    const on = it => it && it.x === body[0].x && it.y === body[0].y;
+    if (on(cash)) { cash = null; eat(1); }
+    if (on(sack)) { sack = null; sackT = Z.sackEvery; say('Cały worek! Trzy na raz, wąż musi poluzować pasek.'); eat(3); }
+    if (on(bill)) {
+      bill = null; billT = 0; score = Math.max(0, score - 1); body = body.slice(0, Math.max(3, body.length - 2)); grow = 0;
+      fail(pick(['Rachunek za prąd. Wąż schudł z wrażenia, minus 1.', 'Wąż zjadł rachunek. Niestety i tak trzeba go zapłacić, minus 1.', 'To był paragon za karpia. Minus 1 i wąż jest krótszy.']));
+    }
+    if (!cash) cash = free();
+  }
+
+  s.loop(dt => {
+    if (fit(c, ctx, W, H + BAR)) {
+      W = c.clientWidth; H = c.clientHeight - BAR;
+      if (!cols) { // the grid stays the same for the whole run, only the cell follows a resize
+        rows = Math.max(6, Math.floor(H / 22));
+        cols = Math.max(8, Math.floor(W / Math.min(24, Math.floor(H / rows))));
+        reset();
+      }
+      cell = Math.max(6, Math.min(24, Math.floor(Math.min(W / cols, H / rows))));
+    }
+    bubbleT -= dt; safe = state.weak ? 2 : safe - dt; // no biting right after the body could lie on itself
+    if (wait > 0) wait -= dt;
+    else {
+      if (state.weak || score < Z.billFrom || dark() || food) { bill = null; billT = 0; }
+      else if ((billT -= dt) <= 0) {
+        bill = null; bill = free(); billT = Z.billEvery;
+        if (!warned) { warned = true; say('Uwaga, na planszę wjechał 🧾 rachunek. Nie karmić nim węża!'); }
+      }
+      if (!food && (sackT -= dt) <= 0) {
+        if (sack) { sack = null; sackT = Z.sackEvery; }
+        else if (score >= Z.sackFrom) { sack = free(); sackT = Z.sackFor; say('💰 Worek wart 3 banknoty! Zaraz zniknie!'); }
+      }
+      if (state.weak) { mode = ''; modeT = Z.modeRest; turnBack(false); feast(false); }
+      else if ((modeT -= dt) <= 0) {
+        mode = { '': 'warn', warn: 'on', on: '' }[mode];
+        if (mode === 'warn') { kind = { dark: 'back', back: 'turbo', turbo: fatN < Z.fatMax ? 'fat' : 'dark', fat: 'dark' }[kind]; beep(300, 0.3); beep(300, 0.3, 'square', 0.4); }
+        modeT = { warn: kind === 'turbo' ? Z.turboWarn : Z.modeWarn, on: Z[kind + 'For'], '': Z.modeRest }[mode];
+        turnBack(mode === 'on' && kind === 'back'); feast(mode === 'on' && kind === 'fat');
+        if (mode === 'on') {
+          [400, 600, 900].forEach((f, i) => beep(kind === 'turbo' ? f : 1300 - f, 0.1, 'square', i * 0.08));
+          say({ turbo: 'TURBO! Wąż wypił kawę Czesława. Ściany są teraz twarde!', back: 'WSTECZNY! Wąż cofa i zjada pieniążki tyłkiem 🍑', fat: 'GRUBY WĄŻ! Pojadł po świętach, więc toczy się powoli.', dark: 'CIEMNOŚĆ! Czesław wkręcił za dużo lampek i wywaliło korki.' }[kind]);
+        }
+      }
+      acc += dt * (food ? 1 / Z.fatSlow : mode === 'on' && kind === 'turbo' ? Z.turbo : 1) * (state.weak ? Z.speed[0] : Z.speed[0] + (Z.speed[1] - Z.speed[0]) * score / Z.goal);
+      if (acc >= 1) { acc--; move(); }
+    }
+    draw();
+  });
+
+  // Head seen from above: tongue and eyes to the front, Santa hat blown back.
+  function head(at, look, r, size) {
+    ctx.save(); ctx.translate(...at); ctx.rotate(Math.atan2(look.y, look.x)); ctx.scale(size, size);
+    ctx.fillStyle = '#d50000'; ctx.fillRect(r, -1.5, 6, 3);
+    ctx.fillStyle = '#1b5e20'; ctx.beginPath(); ctx.arc(0, 0, r + 1, 0, 7); ctx.fill();
+    for (const y of [-r / 2, r / 2]) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(r / 2, y, r / 3, 0, 7); ctx.fill();
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(r / 2 + 1.5, y, r / 6, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = '#c1121f'; ctx.beginPath(); ctx.moveTo(-2, -r); ctx.lineTo(-2, r); ctx.lineTo(-r - 9, 0); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-4, -r, 4, cell); ctx.beginPath(); ctx.arc(-r - 9, 0, 4, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  function drawFeast(ox, oy, mid, r) {
+    const w = cols * cell, hh = rows * cell, now = performance.now();
+    ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, w, hh); ctx.clip();
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { // checked tablecloth
+      ctx.fillStyle = ['#b71c1c', '#d84343', '#f3d9d2'][(x % 2) + (y % 2)]; ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+    }
+    for (const [k, icon] of food) text(icon, ...mid({ x: k % cols, y: Math.floor(k / cols) }), cell * 1.05, '#000');
+    for (const [col, size] of [['#1b5e20', 1.5], ['#66bb6a', 1.32], ['#a5d6a7', 0.8]]) { // three passes make one thick tube
+      ctx.fillStyle = col;
+      for (const b of body) { ctx.beginPath(); ctx.arc(...mid(b), cell * size, 0, 7); ctx.fill(); }
+    }
+    head(mid(body[0]), dir, r, 2.7);
+    ctx.restore();
+    for (let i = 0, n = 2 * (cols + rows); i < n; i += 2) { // blinking lights around the table
+      const [x, y] = i < cols ? [i, 0] : i < cols + rows ? [cols, i - cols] : i < 2 * cols + rows ? [2 * cols + rows - i, rows] : [0, n - i];
+      ctx.fillStyle = ['#ffd600', '#00e676', '#40c4ff', '#ff4081'][(i / 2 + Math.floor(now / 350)) % 4];
+      ctx.beginPath(); ctx.arc(ox + x * cell, oy + y * cell, 4, 0, 7); ctx.fill();
+    }
+    if (bubble && bubbleT > 0) {
+      const [x, y] = mid(body[0]); ctx.font = '700 15px system-ui,sans-serif';
+      const bw = ctx.measureText(bubble).width + 20, bx = clamp(x - bw / 2, 2, Math.max(2, W - bw - 2)), by = y - cell * 1.7 - 28 < 0 ? y + cell * 1.7 : y - cell * 1.7 - 28;
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1b263b'; ctx.lineWidth = 2; ctx.fillRect(bx, by, bw, 28); ctx.strokeRect(bx, by, bw, 28);
+      text(bubble, bx + bw / 2, by + 15, 15, '#1b263b');
+    }
+    ctx.fillStyle = '#0b6b2e'; ctx.fillRect(0, H + 2, W, BAR - 2);
+    text(`🍽️ PRZERWA NA JEDZENIE  ${score}/${Z.goal}`, W / 2, H + 1 + BAR / 2, Math.min(16, W / 20), '#fff');
+  }
+  function draw() {
+    const ox = Math.floor((W - cols * cell) / 2), oy = Math.floor((H - rows * cell) / 2), r = cell / 2;
+    const mid = it => [ox + it.x * cell + r, oy + it.y * cell + r];
+    ctx.clearRect(0, 0, W, H + BAR); ctx.textBaseline = 'middle';
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      ctx.fillStyle = (x + y) % 2 ? '#fdf6dd' : '#f6ebc6'; ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+    }
+    const face = back ? body.length - 1 : 0, look = back ? facing(body[face], body[face - 1]) : dir;
+    if (dark()) { // only the head and the money give light
+      ctx.fillStyle = '#070b16'; ctx.fillRect(ox, oy, cols * cell, rows * cell);
+      for (const it of [body[0], cash, sack]) if (it) {
+        const [x, y] = mid(it), l = ctx.createRadialGradient(x, y, 0, x, y, cell * 2.2);
+        l.addColorStop(0, 'rgba(255,224,130,.75)'); l.addColorStop(1, 'rgba(255,224,130,0)');
+        ctx.fillStyle = l; ctx.fillRect(ox, oy, cols * cell, rows * cell);
+      }
+    }
+    if (food) return drawFeast(ox, oy, mid, r);
+    if (!(mode === 'warn' && kind === 'turbo')) text(`${score}/${Z.goal}`, W / 2, H / 2, 64, dark() ? '#ffffff22' : '#14532d40');
+    for (const [it, icon] of [[cash, '💵'], [bill, '🧾'], [sack, '💰']]) if (it) text(icon, ...mid(it), cell - 3, '#000');
+    for (const b of body) {
+      if (b === body[face] || dark()) continue;
+      const [x, y] = mid(b);
+      ctx.fillStyle = '#1b5e20'; ctx.fillRect(x - r, y - r, cell, cell);
+      ctx.fillStyle = '#a5d6a7'; ctx.fillRect(x - r + 1, y - r + 1, cell - 2, cell - 2);
+      ctx.fillStyle = '#43a047'; ctx.fillRect(x - r + 3, y - r + 3, cell - 6, cell - 6);
+      if (b === body[0]) text('🍑', x, y, cell, '#000'); else text('zł', x, y, cell / 2, '#fff');
+    }
+    head(mid(body[face]), look, r, 1);
+    if (mode === 'on') { ctx.strokeStyle = { back: '#7b1fa2', turbo: '#ff3d00', dark: '#5c6bc0', fat: '#ffd54f' }[kind]; ctx.lineWidth = 6; ctx.strokeRect(ox + 3, oy + 3, cols * cell - 6, rows * cell - 6); }
+    const turbo = mode && kind === 'turbo' && wait <= 0;
+    if (turbo && mode === 'warn') { // 3, 2, 1
+      const n = Math.max(1, Math.ceil(modeT));
+      if (n !== tick) { tick = n; beep(440 + (3 - n) * 110, 0.12); }
+      text(n, W / 2, H / 2, Math.min(150, H * 0.6), '#ff3d00cc');
+    } else tick = 0;
+    if (turbo) {
+      ctx.fillStyle = '#b3132b'; ctx.fillRect(0, H + 2, W, BAR - 2);
+      text('🚀 TURBO! NIE WJEŻDŻAJ W ŚCIANY!', W / 2, H + 1 + BAR / 2, Math.min(17, W / 20), '#fff');
+    } else if (mode === 'warn' && wait <= 0) {
+      ctx.fillStyle = '#b3132b'; ctx.fillRect(0, H + 2, W, BAR - 2);
+      text({ back: '🍑 ZA CHWILĘ WSTECZNY!', dark: '🌑 ZA CHWILĘ CIEMNOŚĆ!', fat: '🍽️ ZA CHWILĘ: GRUBY WĄŻ!' }[kind], W / 2, H + 1 + BAR / 2, Math.min(17, W / 19), '#fff');
+    }
+    if (wait > 0) {
+      ctx.fillStyle = '#b3132b'; ctx.fillRect(0, 0, W, 34);
+      text(`Start za ${Math.ceil(wait)}`, W / 2, 17, 20, '#fff');
+    }
+  }
+  return () => { document.body.classList.remove('feast'); s.end(); };
+}
+
+// ---------- Stage 5 ----------
+function stage5() {
+  let s;
+  const fresh = () => { if (s) s.end(); s = scope(); state.onWeak = null; };
+
+  function fake() {
+    fresh();
+    area.innerHTML = `${confetti()}<div class="fill" style="height:100%;align-items:center;position:relative"><div style="font-size:30px;font-weight:900;color:#a30f24">🎉 GRATULACJE! 🎉</div>
+      <div class="cheque" style="min-width:320px"><b>CZEK</b><div class="amt">3,00 zł</div>słownie: trzy złote. Dla: Sabiny i Mateusza</div></div>`;
+    say('To już koniec! Wielka nagroda jest wasza!'); sfx.fanfare();
+    s.after(5000, () => { say('Przepraszamy, błąd przecinka. Drukujemy ponownie.'); sfx.bad(); s.after(3000, jam); });
+  }
+
+  function jam() {
+    fresh();
+    area.innerHTML = `<div class="panel"><div class="head"><span>Drukarka czeków, model „Grudzień”</span><span class="stamp">AWARIA</span></div>
+      <div class="prog"><b></b><span></span></div><div class="kick"><button class="btn">🦶 Sabina kopie</button><button class="btn">👉 Mateusz stuka</button></div></div>`;
+    const bar = area.querySelector('.prog b'), num = area.querySelector('.prog span'), btns = [...area.querySelectorAll('.kick button')];
+    let st = { count: 0, last: null }, load = 0;
+    const show = v => { bar.style.width = v + '%'; num.textContent = String(Math.round(v * 100) / 100).replace('.', ',') + '%'; };
+    btns.forEach(b => { b.disabled = true; });
+    say('Drukowanie czeku na właściwą kwotę...');
+    s.loop(dt => {
+      if (load >= 99) return;
+      load = Math.min(99, load + dt * 45); show(load);
+      if (load >= 99) {
+        btns.forEach(b => { b.disabled = false; });
+        sfx.bad(); say('Zacięło się na 99%. Procedura serwisowa: raz Sabina, raz Mateusz, na zmianę!');
+      }
+    });
+    btns.forEach((b, i) => tap(s, b, () => {
+      const before = st.count;
+      st = altHit(st, i, state.weak ? 3 : 1, state.weak ? 0 : 2);
+      show(99 + Math.min(1, st.count / CFG.kicks) * 0.99);
+      if (st.count >= CFG.kicks) { progress(); sfx.ok(); return both(); }
+      if (st.count > before) {
+        beep(i ? 500 : 250, 0.05);
+        if (st.count % 10 === 0) { progress(); say(pick(['Drukarka jęknęła. To dobry znak.', 'Coś w środku odpadło. Jedziemy dalej.', 'Komisja udaje, że tego nie widzi.'])); }
+      } else fail(i ? 'Mateusz stuka dwa razy z rzędu. Na zmianę!' : 'Sabina kopie seriami. Zrozumiałe, ale ma być na zmianę!');
+    }));
+  }
+
+  function both() {
+    fresh();
+    area.innerHTML = `<div class="game"><button class="zone drift">✋ Sabina trzyma papier</button><button class="zone drift">✋ Mateusz trzyma drukarkę</button>
+      <div id="printer"><div class="ico">🖨️</div><div class="prog"><b></b><span></span></div></div></div>`;
+    const g = area.firstChild, zones = [...g.querySelectorAll('.zone')], ico = g.querySelector('.ico'), bar = g.querySelector('.prog b'), num = g.querySelector('.prog span');
+    let t = 0, kept = 0, sec = 0;
+    s.on(g, 'touchstart', noDefault, { passive: false });
+    say('Ostatnia prosta! Trzymajcie OBOJE naraz i nie puszczajcie, choćby pola odjeżdżały.');
+    const changed = on => {
+      if (on) return sfx.tick();
+      if (kept > 0.3) fail(pick(['Kto puścił? Komisja wie, ale nie powie.', 'Papier się wkręcił. Jeszcze raz, oboje naraz.', 'Puszczone! Drukarka czuje strach.']));
+      kept = sec = 0;
+    };
+    const holds = zones.map((z, i) => holdZone(s, z, i ? 'R' : 'L', changed));
+    s.loop(dt => {
+      if (!state.weak) t += dt;
+      const half = Math.max(0, g.clientWidth / 2 - 62 - 112), tall = Math.max(0, g.clientHeight - 88);
+      zones.forEach((z, i) => {
+        const x = half * (0.5 + 0.5 * Math.sin(t * 0.7 + i * 2)), y = tall * (0.5 + 0.5 * Math.sin(t * 0.5 + i * 3));
+        z.style.transform = `translate(${i ? g.clientWidth - 112 - x : x}px,${y}px)`;
+      });
+      const need = state.weak ? CFG.holdForWeak : CFG.holdFor, on = holds.every(h => h.on);
+      ico.classList.toggle('shaking', on);
+      if (on) kept += dt;
+      if (Math.floor(kept) > sec) { sec = Math.floor(kept); beep(300 + sec * 90, 0.1); }
+      bar.style.width = Math.min(100, kept / need * 100) + '%'; num.textContent = Math.max(0, Math.ceil(need - kept)) + ' s';
+      if (kept >= need) { complete(5); go(6); }
+    });
+  }
+
+  fake();
+  return () => s.end();
+}
+
+// ---------- Finale ----------
+function finale() {
+  const s = scope(), sv = state.saved;
+  Object.assign(sv, { done: 5, won: true, belt: sv.belt || 'auto', bonus: sv.bonus || 'auto' }); save();
+  const st = sv.final || sv.stats, sec = Math.round(st.ms / 1000);
+  area.innerHTML = `${confetti()}<div class="sheet scroll"><div class="fin">
+    <h1>Protokół zamknięcia sprawy Sabiny i Mateusza</h1>
+    <div class="cols">
+      <div class="cheque"><div>🎁 Prezent główny <b>${CFG.prize} zł</b></div>
+        <div>🥋 Czarny Pas Sabiny <b>+${CFG.bonus} zł</b></div><div>🛒 Super wózeczek Mateusza <b>+${CFG.bonus} zł</b></div>
+        <div class="sum">Bonusy 2/2, razem <b>${CFG.prize + 2 * CFG.bonus} zł</b></div></div>
+      <div class="coupon"><div>⏱️ Czas sprawy <b>${Math.floor(sec / 60)} min ${sec % 60} s</b></div><div>👊 Ciosy w próżnię <b>${st.whiffs}</b></div>
+        <div>🌋 Wybuchy Sabiny <b>${st.bursts}</b></div><div>🧘 Uspokojenia <b>${st.calms}</b></div></div>
+    </div>
+    <div class="row"><div class="code">🎄${CFG.code}🎄</div>
+      <button class="egg" id="song">🎧 <b>Polecam zapoznać się z tą<br>piosenką</b> i wysłuchać tekstu :)</button></div>
+    <p>📸 <b>Zróbcie screena tego ekranu i wyślijcie go Sławkowi.</b> Bez screena Urząd nie wypłaca. Odwołania rozpatruje Komisja: Czesław i Ania.</p>
+    <div class="foot"><span>Podpisano: <b>Sławek</b>, Starszy Brat (o 2 lata, z urzędu) i <b>Patrycja</b>, Współfundatorka</span><button id="again">Jeszcze raz</button></div>
+  </div></div>`;
+  sfx.fanfare();
+  click(s, $('#song'), () => { // the official player, in full view
+    const w = document.createElement('div'); w.className = 'card-wrap';
+    w.innerHTML = `<div class="tube"><iframe src="https://www.youtube.com/embed/${CFG.song}?autoplay=1&playsinline=1&rel=0" title="Thank You Santa Man" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <div class="row"><button class="btn">Wróć do protokołu</button><a href="https://www.youtube.com/watch?v=${CFG.song}" target="_blank" rel="noopener">Nie gra? Otwórz w YouTube</a></div></div>`;
+    area.append(w);
+    click(s, w.querySelector('button'), () => w.remove());
+  });
+  click(s, $('#again'), () => go(0)); // the result stays saved until a new game starts
+  return s.end;
+}
+
+// ---------- Boot: persistent controls ----------
+const page = { on: (t, ev, fn, o) => t.addEventListener(ev, fn, o) };
+const drawMute = () => { $('#mute').textContent = state.saved.mute ? '🔇' : '🔊'; $('#mute').setAttribute('aria-label', state.saved.mute ? 'Włącz dźwięk' : 'Wycisz dźwięk'); };
+tap(page, $('#mute'), () => { state.saved.mute = !state.saved.mute; save(); drawMute(); playMusic(); });
+let stars = [];
+tap(page, $('#tree'), () => { const r = starTap(stars, performance.now()); stars = r.times; if (r.hit) skip(); });
+for (const ev of ['pointerup', 'click', 'touchend']) document.addEventListener(ev, unlockAudio, true);
+document.addEventListener('contextmenu', e => { if (!e.target.closest('.code')) e.preventDefault(); });
+document.addEventListener('gesturestart', noDefault, { passive: false });
+$('#snow').innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="left:${i * 6.3}%;font-size:${12 + i % 4 * 5}px;animation-duration:${7 + i % 5 * 2}s;animation-delay:-${i * 1.7}s">❄</i>`).join('');
+$('#lights').innerHTML = '<i></i>'.repeat(18);
+document.addEventListener('visibilitychange', save); // keeps the clock when the phone is put away
+drawMute();
+if (navigator.maxTouchPoints === 0 && !DEV) document.body.classList.add('nophone');
+else go(DEV && params.has('etap') ? clamp(parseInt(params.get('etap'), 10) || 1, 1, 6) : state.saved.done >= 5 ? 6 : 0);
+</script>
+</body>
+</html>
